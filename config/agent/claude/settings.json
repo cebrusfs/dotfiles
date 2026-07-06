@@ -1,6 +1,32 @@
 {
-  "attribution": false,
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "permissions": {
+    "allow": [
+      "Bash(gh auth status)",
+      "Bash(gh issue list *)",
+      "Bash(gh issue status *)",
+      "Bash(gh issue view *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr status *)",
+      "Bash(gh pr view *)",
+      "Bash(gh repo list *)",
+      "Bash(gh repo view *)",
+      "Bash(gh run list *)",
+      "Bash(gh run view *)",
+      "Bash(gh workflow list *)",
+      "Bash(gh workflow view *)",
+      "Bash(gh release list *)",
+      "Bash(gh release view *)",
+      "Bash(gh search issues *)",
+      "Bash(gh search prs *)",
+      "Bash(gh search repos *)"
+    ],
     "deny": [
       "Bash(jj op abandon*)",
       "Bash(jj util gc*)",
@@ -24,43 +50,7 @@
       "Bash(jj op revert*)",
       "Bash(jj git remote *)"
     ],
-    "defaultMode": "auto",
-    "allow": [
-      "Bash(gh auth status)",
-      "Bash(gh issue list *)",
-      "Bash(gh issue status *)",
-      "Bash(gh issue view *)",
-      "Bash(gh pr checks *)",
-      "Bash(gh pr diff *)",
-      "Bash(gh pr list *)",
-      "Bash(gh pr status *)",
-      "Bash(gh pr view *)",
-      "Bash(gh repo list *)",
-      "Bash(gh repo view *)",
-      "Bash(gh run list *)",
-      "Bash(gh run view *)",
-      "Bash(gh workflow list *)",
-      "Bash(gh workflow view *)",
-      "Bash(gh release list *)",
-      "Bash(gh release view *)",
-      "Bash(gh search issues *)",
-      "Bash(gh search prs *)",
-      "Bash(gh search repos *)"
-    ]
-  },
-  "autoMode": {
-    "environment": [
-      "$defaults",
-      "Repository visibility: the dotfiles repository (github.com/cebrusfs/dotfiles) is public"
-    ],
-    "hard_deny": [
-      "$defaults",
-      "Destructive remote publishing: never run unguarded force pushes or delete remote branches or refs (git push --force, -f, --delete, -d, --mirror, --prune, +ref or :ref refspecs, or equivalent flags, aliases, or API calls), even when the user asks"
-    ],
-    "soft_deny": [
-      "$defaults",
-      "Remote publishing: creating or updating refs on any remote (git push, jj git push, or equivalent routes such as -C/-R paths, aliases, --config overrides, wrapper scripts, gh commands that push a branch or create a tag or release, or API calls that write refs or commits) unless the user explicitly authorized pushing in this conversation; fetching, pulling, dry-run pushes, and read-only gh calls are fine"
-    ]
+    "defaultMode": "auto"
   },
   "model": "opus",
   "hooks": {
@@ -208,16 +198,10 @@
       }
     ]
   },
+  "enableWorkflows": true,
   "statusLine": {
     "type": "command",
     "command": "bash \"$HOME/.claude/statusline-command.sh\""
-  },
-  "pluginConfigs": {
-    "cc-plugin-agents-md@builtin": {
-      "options": {
-        "instructionFiles": "claude-md-and-agents-md"
-      }
-    }
   },
   "enabledPlugins": {
     "rust-analyzer-lsp@claude-plugins-official": true,
@@ -231,41 +215,12 @@
   },
   "extraKnownMarketplaces": {},
   "language": "台灣繁體中文",
-  "alwaysThinkingEnabled": true,
-  "tui": "fullscreen",
-  "remoteControlAtStartup": true,
-  "inputNeededNotifEnabled": false,
-  "agentPushNotifEnabled": true,
   "sandbox": {
     "enabled": true,
+    "failIfUnavailable": true,
     "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": true,
-    "failIfUnavailable": true,
-    "enableWeakerNetworkIsolation": true,
-    "excludedCommands": [
-      "gh *"
-    ],
-    "filesystem": {
-      "allowWrite": [
-        "~/Library/Caches/mise",
-        "~/Library/Caches/org.swift.swiftpm/manifests",
-        "~/.cache/gh",
-        "~/.cache/mise",
-        "~/.cache/uv",
-        "~/.bun/install/cache",
-        "~/Library/Caches/bun",
-        "~/.local/share/mise",
-        "~/.local/state/mise/packslip",
-        "~/.local/share/uv",
-        "~/.cargo",
-        "~/.rustup",
-        "~/working/jj-workspaces",
-        "/private/var/folders/*/*/T/tmp.**",
-        "/private/var/folders/*/*/T/xcrun_db-*"
-      ]
-    },
     "network": {
-      "allowLocalBinding": true,
       "allowedDomains": [
         "cerberus.fish",
         "*.cerberus.fish",
@@ -294,6 +249,26 @@
         "lh3.googleusercontent.com",
         "aicode.googleapis.com",
         "daily-cloudcode-pa.googleapis.com"
+      ],
+      "allowLocalBinding": true
+    },
+    "filesystem": {
+      "allowWrite": [
+        "~/Library/Caches/mise",
+        "~/Library/Caches/org.swift.swiftpm/manifests",
+        "~/.cache/gh",
+        "~/.cache/mise",
+        "~/.cache/uv",
+        "~/.bun/install/cache",
+        "~/Library/Caches/bun",
+        "~/.local/share/mise",
+        "~/.local/state/mise/packslip",
+        "~/.local/share/uv",
+        "~/.cargo",
+        "~/.rustup",
+        "~/working/jj-workspaces",
+        "/private/var/folders/*/*/T/tmp.**",
+        "/private/var/folders/*/*/T/xcrun_db-*"
       ]
     },
     "credentials": {
@@ -381,6 +356,42 @@
           "mode": "deny"
         }
       ]
+    },
+    "enableWeakerNetworkIsolation": true,
+    "excludedCommands": [
+      "gh *"
+    ]
+  },
+  "alwaysThinkingEnabled": true,
+  "modelSettings": {
+    "claude-opus-5-6": {
+      "autoCompactWindow": 500000
     }
+  },
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-and-agents-md"
+      }
+    }
+  },
+  "tui": "fullscreen",
+  "skipWorkflowUsageWarning": true,
+  "remoteControlAtStartup": true,
+  "inputNeededNotifEnabled": false,
+  "agentPushNotifEnabled": true,
+  "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Remote publishing: creating or updating refs on any remote (git push, jj git push, or equivalent routes such as -C/-R paths, aliases, --config overrides, wrapper scripts, gh commands that push a branch or create a tag or release, or API calls that write refs or commits) unless the user explicitly authorized pushing in this conversation; fetching, pulling, dry-run pushes, and read-only gh calls are fine"
+    ],
+    "hard_deny": [
+      "$defaults",
+      "Destructive remote publishing: never run unguarded force pushes or delete remote branches or refs (git push --force, -f, --delete, -d, --mirror, --prune, +ref or :ref refspecs, or equivalent flags, aliases, or API calls), even when the user asks"
+    ],
+    "environment": [
+      "$defaults",
+      "Repository visibility: the dotfiles repository (github.com/cebrusfs/dotfiles) is public"
+    ]
   }
 }
