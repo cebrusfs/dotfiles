@@ -1,105 +1,175 @@
-#!/bin/sh
+#!/usr/bin/env bash
+# Enforce full-range 8-bit RGB output via WindowServer's LinkDescription entry.
+# Based on:
+# - https://github.com/entropyconquers/Force-RGB-Color-on-M1-M2-Mac-Script
+# - https://gist.github.com/GetVladimir/c89a26df1806001543bef4c8d90cc2f8
+#
+# Caveat for modern macOS (Sonoma / Sequoia / Tahoe+ on Apple Silicon):
+# WindowServer may ignore or overwrite manual plist edits unless locked with
+# `chflags uchg`, while locking prevents saving future display layout changes.
+# Prefer a USB-C/DisplayPort cable or BetterDisplay's Color Mode when available.
 
-# Enforce RGB color
-# https://github.com/entropyconquers/Force-RGB-Color-on-M1-M2-Mac-Script/blob/main/mac-rgb-force.sh
-# more ref: https://gist.github.com/GetVladimir/c89a26df1806001543bef4c8d90cc2f8?permalink_comment_id=4117597
+set -euo pipefail
+shopt -s nullglob
 
-SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
+SYSTEM_PLIST="/Library/Preferences/com.apple.windowserver.displays.plist"
+USER_PLIST="$HOME/Library/Preferences/com.apple.windowserver.displays.plist"
 
-# Function to display an error message and exit
-function error_exit {
-    echo "Error: $1" >&2
-    exit 1
+DRY_RUN=false
+LOCK_PLIST=true
+
+usage() {
+    cat <<'EOF'
+Usage: display-config-force-rgb [-n|--dry-run] [--no-lock] [-h|--help]
+
+Patch /Library/Preferences/com.apple.windowserver.displays.plist to inject
+8-bit Full-Range RGB LinkDescription entries for displays in DisplayAnyUserSets,
+move aside shadowing user/ByHost display plists, and prompt to restart.
+
+Options:
+  -n, --dry-run  Convert, patch, and lint in a temp directory without modifying system files
+  --no-lock      Skip locking the system plist with `chflags uchg`
+  -h, --help     Show this help message
+EOF
 }
 
-# Function to check if a command executed successfully
-function check_success {
-    if [ $? -ne 0 ]; then
-        error_exit "Command failed: $1"
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+    -n | --dry-run)
+        DRY_RUN=true
+        ;;
+    --no-lock)
+        LOCK_PLIST=false
+        ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    *)
+        printf 'Unknown option: %s\n' "$1" >&2
+        usage >&2
+        exit 2
+        ;;
+    esac
+    shift
+done
+
+run_cmd() {
+    if [ "$DRY_RUN" = true ]; then
+        printf '[dry-run]'
+        printf ' %q' "$@"
+        printf '\n'
+    else
+        "$@"
     fi
 }
 
-# Step 1 - Unlock the file
-sudo chflags nouchg /Library/Preferences/com.apple.windowserver.displays.plist
-check_success "Unlocking the file"
-echo "Step 1: File unlocked successfully."
-
-# Step 2 - Copy the file to your home directory
-cp /Library/Preferences/com.apple.windowserver.displays.plist ~/Downloads/
-check_success "Copying the file"
-echo "Step 2: File copied successfully."
-
-# Step 3 - Convert the file to JSON
-plutil -convert json ~/Downloads/com.apple.windowserver.displays.plist -o ~/Downloads/com.apple.windowserver.displays.json
-check_success "Converting the file to JSON"
-echo "Step 3: File converted to JSON successfully."
-
-# Step 4 - Run python script to change the file, edit_json.py located in the same directory as this script, run as sudo
-# and read the output back from python script
-python3 "$SCRIPT_DIR/edit_json.py"
-check_success "Running the python script"
-echo "Step 4: Python script executed successfully."
-
-# Step 5 - Convert the file back to binary
-plutil -convert binary1 ~/Downloads/com.apple.windowserver.displays.json -o ~/Downloads/com.apple.windowserver.displays.plist
-check_success "Converting the file back to binary"
-echo "Step 5: File converted back to binary successfully."
-
-# Step 6 - Check if valid plist
-plutil -lint ~/Downloads/com.apple.windowserver.displays.plist
-check_success "Checking if the plist is valid"
-echo "Step 6: Plist validation successful."
-
-# Step 7 - Rename the original file _backup
-sudo mv /Library/Preferences/com.apple.windowserver.displays.plist /Library/Preferences/com.apple.windowserver.displays.plist_backup
-check_success "Renaming the original file"
-echo "Step 7: Original file renamed successfully."
-
-# Step 8 - Rename ~/Library/Preferences/com.apple.windowserver.displays.plist to com.apple.windowserver.displays.plist_backup if it exists
-if [ -f ~/Library/Preferences/com.apple.windowserver.displays.plist ]; then
-    mv ~/Library/Preferences/com.apple.windowserver.displays.plist ~/Library/Preferences/com.apple.windowserver.displays.plist_backup
-    check_success "Renaming user preferences file"
-    echo "Step 8: User preferences file renamed successfully."
+if [ ! -f "$SYSTEM_PLIST" ]; then
+    printf 'Error: %s not found.\n' "$SYSTEM_PLIST" >&2
+    exit 1
 fi
 
-# Step 9 - Rename /Users/yourname/Library/Preferences/ByHost/com.apple.windowserver.displays.[UDID].plist to com.apple.windowserver.displays.[UDID].plist_backup if it exists
-# The UUID can be anything, so we use a wildcard
-if [ -f ~/Library/Preferences/ByHost/com.apple.windowserver.displays.*.plist ]; then
-    mv ~/Library/Preferences/ByHost/com.apple.windowserver.displays.*.plist ~/Library/Preferences/ByHost/com.apple.windowserver.displays.*.plist_backup
-    check_success "Renaming ByHost preferences file"
-    echo "Step 9: ByHost preferences file renamed successfully."
+tmp_root="${TMPDIR:-/tmp}"
+TMP_DIR="$(mktemp -d "${tmp_root%/}/display-config-force-rgb.XXXXXX")"
+cleanup() {
+    rm -rf "$TMP_DIR"
+}
+trap cleanup EXIT
+
+TMP_PLIST="$TMP_DIR/com.apple.windowserver.displays.plist"
+TMP_JSON="$TMP_DIR/com.apple.windowserver.displays.json"
+
+echo "Note: On recent macOS (Sonoma/Sequoia/Tahoe+), this plist override is fragile"
+echo "and forces 8-bit SDR RGB across all saved display configs. Prefer USB-C to"
+echo "DisplayPort or BetterDisplay Color Mode if available."
+
+cp "$SYSTEM_PLIST" "$TMP_PLIST"
+plutil -convert json "$TMP_PLIST" -o "$TMP_JSON"
+
+patched_count="$(
+    python3 - "$TMP_JSON" <<'PY'
+import json
+import sys
+
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    data = json.load(f)
+
+configs = data.get("DisplayAnyUserSets", {}).get("Configs")
+if not isinstance(configs, list):
+    sys.stderr.write("Error: DisplayAnyUserSets.Configs not found in plist.\n")
+    sys.exit(1)
+
+link_description = {
+    "EOTF": 0,
+    "BitDepth": 8,
+    "PixelEncoding": 0,
+    "Range": 1,
+}
+
+patched = 0
+for config in configs:
+    display_configs = config.get("DisplayConfig")
+    if not isinstance(display_configs, list):
+        continue
+    for display in display_configs:
+        if isinstance(display, dict):
+            display["LinkDescription"] = dict(link_description)
+            patched += 1
+
+if patched == 0:
+    sys.stderr.write("Error: No DisplayConfig entries found to patch.\n")
+    sys.exit(1)
+
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=4)
+
+print(patched)
+PY
+)"
+
+plutil -convert binary1 "$TMP_JSON" -o "$TMP_PLIST"
+plutil -lint "$TMP_PLIST" >/dev/null
+printf 'Prepared patched plist (%s display entries updated and linted).\n' "$patched_count"
+
+# Unlock before replacing in case a previous run locked the system plist.
+run_cmd sudo chflags nouchg "$SYSTEM_PLIST"
+run_cmd sudo mv "$SYSTEM_PLIST" "${SYSTEM_PLIST}.backup"
+
+# Move aside per-user display plists so DisplaySets do not shadow DisplayAnyUserSets.
+if [ -f "$USER_PLIST" ]; then
+    run_cmd chflags nouchg "$USER_PLIST"
+    run_cmd mv "$USER_PLIST" "${USER_PLIST}.backup"
 fi
 
-# Step 10 - Copy the new file to the original location
-sudo cp ~/Downloads/com.apple.windowserver.displays.plist /Library/Preferences/com.apple.windowserver.displays.plist
-check_success "Copying the new file"
-echo "Step 10: New file copied to original location successfully."
+for plist in "$HOME/Library/Preferences/ByHost"/com.apple.windowserver.displays.*.plist; do
+    if [ -f "$plist" ]; then
+        run_cmd chflags nouchg "$plist"
+        run_cmd mv "$plist" "${plist}.backup"
+    fi
+done
 
-# Step 11 - Lock the file
-sudo chflags uchg /Library/Preferences/com.apple.windowserver.displays.plist
-check_success "Locking the file"
-echo "Step 11: File locked successfully."
+run_cmd sudo install -m 0644 -o root -g wheel "$TMP_PLIST" "$SYSTEM_PLIST"
 
-# Step 12 - Delete the temporary file and the json file
-rm ~/Downloads/com.apple.windowserver.displays.plist
-check_success "Deleting temporary files"
-echo "Step 12: Temporary files deleted successfully."
+if [ "$LOCK_PLIST" = true ]; then
+    run_cmd sudo chflags uchg "$SYSTEM_PLIST"
+    if [ "$DRY_RUN" = false ]; then
+        echo "Locked $SYSTEM_PLIST with uchg. Run display-config-reset (or sudo chflags nouchg) to unlock."
+    fi
+fi
 
-rm ~/Downloads/com.apple.windowserver.displays.json
-check_success "Deleting temporary files"
-echo "Step 12: Temporary files deleted successfully."
+if [ "$DRY_RUN" = true ]; then
+    echo "[dry-run] Would prompt to restart via: sudo shutdown -r now"
+    exit 0
+fi
 
-# Ask for confirmation before restarting
-read -p "Step 13: Restart required. Do you want to restart the computer now? (Y/N): " choice
+printf 'Restart required to apply changes. Restart now? [y/N]: '
+read -r choice
 case "$choice" in
-    y|Y )
-        # Step 13 - Restart the computer
-        sudo shutdown -r now
-        ;;
-    n|N )
-        echo "Step 13: Restart canceled."
-        ;;
-    * )
-        echo "Invalid choice. Restart canceled."
-        ;;
+y | Y)
+    sudo shutdown -r now
+    ;;
+*)
+    echo "Restart canceled. Reboot manually to apply changes."
+    ;;
 esac

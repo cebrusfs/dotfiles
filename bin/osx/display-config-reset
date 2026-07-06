@@ -1,6 +1,98 @@
-#!/bin/sh
+#!/usr/bin/env bash
+# Reset macOS WindowServer display configuration preferences so macOS rebuilds
+# clean display topology and EDID profiles on the next restart.
 
-sudo rm -f /Library/Preferences/com.apple.windowserver.displays.plist
-rm -f ~/Library/Preferences/ByHost/com.apple.windowserver.*.plist
+set -euo pipefail
+shopt -s nullglob
 
-sudo reboot
+SYSTEM_PLISTS=(
+    "/Library/Preferences/com.apple.windowserver.displays.plist"
+    "/Library/Preferences/com.apple.windowserver.plist"
+)
+
+USER_PLISTS=(
+    "$HOME/Library/Preferences/com.apple.windowserver.displays.plist"
+)
+
+DRY_RUN=false
+
+usage() {
+    cat <<'EOF'
+Usage: display-config-reset [-n|--dry-run] [-h|--help]
+
+Unlock and remove macOS WindowServer display preference plists, then prompt
+to restart so WindowServer regenerates clean display settings.
+
+Options:
+  -n, --dry-run  Show which preference files would be removed without changing anything
+  -h, --help     Show this help message
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+    -n | --dry-run)
+        DRY_RUN=true
+        ;;
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    *)
+        printf 'Unknown option: %s\n' "$1" >&2
+        usage >&2
+        exit 2
+        ;;
+    esac
+    shift
+done
+
+run_cmd() {
+    if [ "$DRY_RUN" = true ]; then
+        printf '[dry-run]'
+        printf ' %q' "$@"
+        printf '\n'
+    else
+        "$@"
+    fi
+}
+
+removed_any=false
+
+for plist in "${SYSTEM_PLISTS[@]}"; do
+    if [ -e "$plist" ] || [ -L "$plist" ]; then
+        # Unlock first in case display-config-force-rgb set uchg on this file.
+        run_cmd sudo chflags nouchg "$plist"
+        run_cmd sudo rm -f "$plist"
+        removed_any=true
+    fi
+done
+
+for plist in "${USER_PLISTS[@]}" "$HOME/Library/Preferences/ByHost"/com.apple.windowserver.*.plist; do
+    if [ -e "$plist" ] || [ -L "$plist" ]; then
+        run_cmd chflags nouchg "$plist"
+        run_cmd rm -f "$plist"
+        removed_any=true
+    fi
+done
+
+if [ "$removed_any" = false ]; then
+    echo "No WindowServer display preference files found."
+    exit 0
+fi
+
+if [ "$DRY_RUN" = true ]; then
+    echo "[dry-run] Would prompt to restart via: sudo shutdown -r now"
+    exit 0
+fi
+
+printf 'Restart now to rebuild display preferences? [y/N]: '
+read -r choice
+case "$choice" in
+y | Y)
+    sudo shutdown -r now
+    ;;
+*)
+    echo "Restart canceled. Reboot manually to apply changes."
+    ;;
+esac
