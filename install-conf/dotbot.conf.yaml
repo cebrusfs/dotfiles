@@ -26,8 +26,6 @@
         mode: 0700
     ~/.codex:
     ~/.gemini:
-    ~/.gemini/antigravity:
-    ~/.gemini/antigravity-cli:
     ~/.config/mise:
     ~/.gemini/config:
     ~/working:
@@ -105,7 +103,6 @@
         force: true
         backup: true
     ~/.claude/statusline-command.sh: config/agent/claude/statusline-command.sh
-    ~/.claude/rules: config/agent/rules
     # Keep sync and imports in client-owned directories. Never create a
     # child link through a legacy parent symlink into the checkout.
     ~/.claude/skills/dotfiles:
@@ -125,8 +122,6 @@
     # Do not link ~/.gemini/antigravity-cli/skills: in CLI it overrides
     # workspace .agents/skills and ignores skills.json exclude rules.
     ~/.gemini/config/skills: config/agent/skills
-    # Legacy Antigravity IDE fallback.
-    ~/.gemini/antigravity/skills: config/agent/skills
     # Antigravity and Jetski load hooks from enabled plugins in this root.
     ~/.gemini/config/plugins/dotfiles-agent: config/agent/antigravity/plugin
 
