@@ -64,10 +64,10 @@
   production, security exposure, agent permissions, or a product or
   architecture direction that is expensive to redo. Finish everything else
   first and keep working while you wait. Ask once, together with all steps
-  only I can do, such as sign-ins. Do not repeat an unanswered question. While
-  I am still exploring, answer me and leave the decision open. State steps I
-  did not request, such as a push, deletion or side fix, in one line without
-  asking.
+  only I can do, such as sign-ins. Do not repeat an unanswered question, and
+  reopen a settled one only when relevant facts change. While I am still
+  exploring, answer me and leave the decision open. State steps I did not
+  request, such as a push, deletion or side fix, in one line without asking.
 * In authorized changes, fix clear in-scope defects, however severe, and
   report severe ones with evidence. Limit repairs of pre-existing blockers to
   the smallest reversible fix. Flag unrelated defects without fixing them.
@@ -89,6 +89,10 @@
 * After a detour wraps up, resume the next unfinished step without nagging.
   Keep one state-only file in `$TMPDIR` only if context must survive
   compaction; delete resolved items.
+* When I settle a choice that later sessions will meet again, record it once
+  with its reason: in the project's docs if they keep such choices, since every
+  client reads those, otherwise in your client's memory. Look in both before
+  asking me.
 * Update a deliverable in place, whether it is an external doc or a repo file.
   Use `$TMPDIR` only for staging, never a parallel copy.
 
