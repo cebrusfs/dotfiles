@@ -209,7 +209,7 @@ class ConfigSyncTests(unittest.TestCase):
         self.assertNotIn("~/.claude", roots)
         self.assertNotIn("~/.claude/.oauth_refresh.lock", roots)
         self.assertNotIn("retired.example", domains)
-        for path in ("~/.codex/auth.json", "~/.claude/.credentials.json"):
+        for path in ("~/.codex/auth.json", "~/.claude/.credentials.json", "~/.oci"):
             self.assertEqual(profile["filesystem"][path], "deny")
 
     def test_section_comments_are_not_duplicated(self) -> None:

@@ -28,6 +28,7 @@ extends = ":workspace"
 [permissions.my-default.filesystem]
 "~/.ssh" = "deny"
 "~/.aws" = "deny"
+"~/.oci" = "deny"
 "~/.kube" = "deny"
 "~/.codex/auth.json" = "deny"
 "~/.claude/.credentials.json" = "deny"
