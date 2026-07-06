@@ -101,9 +101,11 @@ tree or commit.
 
 The session I choose leads until I explicitly hand off. Delegate when it
 improves throughput, quality, or use of my subscriptions. Balance work
-across ChatGPT, Claude and Antigravity over time. Read `agent-delegate`
-before choosing a worker or dispatching work. Native subagents can use
-the current session's quota without asking.
+across ChatGPT, Claude and Antigravity over time. When starting a task
+likely to touch several files, need broad reading, or run long, read
+`agent-delegate` to decide what to keep, hand off, or send for design.
+Also read it before choosing or dispatching any worker. Native subagents
+can use the current session's quota without asking.
 
 Skip routine session scans. Coordinate directly with known owners. If
 concrete signs of overlapping edits or a shared dependency warrant

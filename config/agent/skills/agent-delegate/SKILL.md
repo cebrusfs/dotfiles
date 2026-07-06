@@ -18,9 +18,15 @@ Apply the [global delegation policy](../../global.md#delegation) first.
 Use tools for deterministic work. Keep cheap or tightly coupled tasks
 inline. Delegate a substantial independent outcome when parallelism,
 isolation, a second opinion or sharing subscription load justifies the
-handoff. The lead defines each worker's scope within the authorized task.
-Assign one owner per outcome, including verification. Batch items with
-the same acceptance rule. Agree on shared contracts before edits.
+handoff. Headroom is the percentage of a limit remaining minus the
+percentage of its window left. When the lead's weekly headroom is
+negative, or another suitable plan's is at least 20 points higher, hand
+off self-contained implementation with tests, diagnosis, research and
+review by default.
+
+The lead defines each worker's scope within the authorized task. Assign
+one owner per outcome, including verification. Batch items with the same
+acceptance rule. Agree on shared contracts before edits.
 
 For an isolated change with authorized writes, give the worker both the
 implementation and focused tests. The lead decides how to split the work;
@@ -34,6 +40,19 @@ opinion on the same risk is the goal.
 Start fresh for self-contained tasks and blind reviews. Omit prior verdicts
 from blind reviews.
 
+## Design first
+
+Get a design from the strongest suitable model before editing when the
+work changes a public interface, schema, migration, security boundary or
+concurrency, is hard to reverse, has several materially different designs,
+or lacks a check that would fail if the result were wrong. Send the
+user's own words and source paths, not just your conclusion. Ask for the
+design, acceptance checks and `Re-plan if:` conditions. The strongest
+model does not need the highest effort; start at medium or high. Stop and
+return to the designer when a `Re-plan if:` condition is met, a failure
+survives one fix, or work spreads beyond the plan. Keep small, reversible
+changes inline.
+
 ## Routes
 
 - Compare native workers and authorized CLI workers from
@@ -42,20 +61,30 @@ from blind reviews.
   tools and context. Prefer native workers when shared history or host
   tools would be costly to replace. In Claude Code, consider a
   [workflow](https://code.claude.com/docs/en/workflows) for large batches.
-- Check [plan limits](references/plan-limits.md) for every authorized
-  subscription once when a substantial task starts and again when a long
-  one enters a new phase. Reuse recent readings. For each limit, compare
-  the share remaining with the share of time left before its reset.
-  Consider short windows, work in flight and room for the lead to finish.
+- Check [plan limits](references/plan-limits.md) for the host and
+  candidate subscriptions once when a substantial task starts and again
+  when a long one enters a new phase. Reuse recent readings, and skip
+  plans already known to be exhausted until their reset. Compare each
+  limit's remaining share against its window left, and consider short
+  windows, work in flight and room for the lead to finish.
 - Among routes whose model, tools and sandbox fit the task, favor the
-  subscription with the most room. When the lead's own plan is tight,
+  subscription with the most headroom. When the lead's own plan is tight,
   hand over whole outcomes, such as an implementation with focused tests,
-  a first diagnosis or bulk reading. Avoid packets that the lead must
-  prepare and merge one by one. The lead keeps scope, decisions and
-  acceptance. It checks diffs and test output and reads primary sources
-  where risk or acceptance requires it.
+  a first diagnosis or bulk reading; give each `agy` write launch one
+  whole outcome, including its tests. Avoid packets that the lead must
+  prepare and merge one by one. When a task fits a self-contained brief
+  and the host plan is behind pace, propose a fresh lead on the plan with
+  the most headroom, using a balanced model. The lead keeps scope,
+  decisions and acceptance, checking diffs, test output and primary
+  sources where risk or acceptance requires it.
 - Count workers against the subscription they use, even when they run a
-  different model. Native workers share the lead's plan and cannot relieve it.
+  different model. Native workers and parallel or side sessions on the
+  lead's subscription cannot relieve it.
+- Run Claude models through Claude Code; use `agy` partner models only
+  when native Claude capacity is short.
+- For more than 10 worker calls, run at most 5 first, read usage again
+  and project the full batch. Ask before one task uses over 15% of a
+  weekly limit.
 - With similar capacity, favor the plan carrying less work, including
   the lead's own usage. If limits are unknown, rely on task fit and
   observed workload without assuming spare capacity. Never create work
@@ -72,8 +101,9 @@ from blind reviews.
 The lead chooses each worker's model and effort from current options.
 Use learned model preferences to judge task fit. Keep all suitable routes
 eligible and compare [subscription capacity](#routes) for each assignment.
-Prefer an efficient general-purpose model for routine, easily verified work.
-Favor stronger reasoning for ambiguity, independent review or costly mistakes.
+Prefer an efficient general-purpose model for well-scoped execution.
+Reserve the strongest tier for design, ambiguity, independent review or
+costly mistakes (see the [tier map](references/model-research.md#tier-map)).
 For an important second opinion, favor a different model provider when
 routes are otherwise comparable. Two clients can offer the same model.
 

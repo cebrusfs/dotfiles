@@ -10,12 +10,26 @@ is unknown.
 
 | Last reviewed | Researcher | Scope |
 |---|---|---|
+| 2026-12-24 | Antigravity & Claude Code | Tier map and lead/design/execution routing across all three clients |
 | 2026-12-22 | Claude Code | Vendor guidance, independent tests and the local Codex catalog, with a separate check of each claim |
 | 2026-12-19 | Codex | Antigravity shared quota groups |
 | 2026-12-12 | Codex | Reddit threads. A 2026-12-22 recheck could not open them. |
 
 Effort names are calibrated per model. The same level on another model or
 generation is a different setting, so choose it again when the model changes.
+
+## Tier map
+
+Local choice, 2026-12-24. Recheck when a model or plan changes.
+
+| Client | Lead | Design | Execution |
+|---|---|---|---|
+| Codex | GPT-6.2 Sol medium | GPT-6.3 Astra medium or high | GPT-6.2 Sol medium |
+| Claude Code | Opus 5.6 medium | Opus 5.6 high (fresh context) | Sonnet 5.6 |
+| Antigravity | Orchestrator (Neon) | Gemini Neon high or xhigh | Gemini Helium high |
+
+Choose the design worker across plans by headroom. Use Fable only when the
+plan includes it without extra usage credits.
 
 ## Official guidance
 
@@ -57,6 +71,10 @@ The batch exception for lightweight models is a local choice.
   puts bug fixes on Sonnet 5.6, so that choice stays local.
 - Fable can bill to usage credits depending on the plan. With `claude -p` it
   does so [without asking](https://code.claude.com/docs/en/model-config#fable-and-usage-credits).
+- `opusplan` runs Opus in Plan Mode and Sonnet in execution, but mid-session
+  model switches split prompt caches; `advisorModel` / `--advisor` is
+  deprecated starting 2027-01-05 UTC (verified 2026-12-24 with Claude Code
+  2.1.356 docs), so avoid building durable workflows on it.
 
 Documented behavior to cover in a brief:
 
