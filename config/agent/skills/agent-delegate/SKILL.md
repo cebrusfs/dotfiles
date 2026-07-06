@@ -18,9 +18,8 @@ Apply the [global delegation policy](../../global.md#delegation) first.
 ## Choose the owner
 
 Use tools for deterministic work. For the rest, look ahead to the next useful
-result or the next decision only the lead can make, not to the next step.
-What would another capable owner need for that stretch, and what would keeping
-it cost?
+result or the next decision only the lead can make, not to the next step, and
+weigh:
 
 - **Context.** Keep work that waits for the user's next decision or takes
   longer to explain than to do. A worker fits once you can describe the
@@ -41,8 +40,24 @@ shared expensive check once, after integration.
 At a natural pause, look back. If you mostly searched, edited and tested
 without a decision that needed you, compare finishing with handing over the
 rest as a whole. If you mostly explain steps or repeat a worker's checks,
-clarify the outcome or bring the work under one owner. If the conversation is
-long and the rest fits a brief, propose a fresh lead.
+clarify the outcome or bring the work under one owner. If the conversation has
+grown long, consider [starting fresh](#start-fresh).
+
+## Start fresh
+
+When an outcome is accepted and the next needs little of a long discussion,
+propose a fresh conversation. If your own plan may run out first, propose one
+in a client with quota left. A fresh start reloads instructions and tools, so
+skip it for short remaining work. Ask once, keep leading until the user
+accepts, and have a handoff of at most a page ready:
+
+- The goal in the user's words, the next step and how to check it.
+- Settled decisions with their reasons, and open questions.
+- Revisions, workspaces, running workers with session IDs, and untested parts.
+
+Link files instead of retelling them. If the client can propose a session
+itself, as Claude Desktop can, use that. Otherwise save the handoff where the
+next session can read it and give the user its path.
 
 ## Design first
 
@@ -86,8 +101,8 @@ unknown, start with one. Ask before one task uses over 15% of a weekly limit.
 
 ## Model selection
 
-The lead chooses each model and effort. The table holds local defaults of
-2026-12-26, in no order of preference. Recent results outweigh it. See
+The table holds local defaults of 2026-12-26, in no order of preference.
+Recent results outweigh it. See
 [model research](references/model-research.md) when revisiting it.
 
 | Client | Lead | Design | Execution |
@@ -124,8 +139,11 @@ Ask for reproducible findings. Include the applicable
 
 ## Choose the shape
 
-Use native controls first. The [batch script](references/cli-batches.md)
-handles the last two across accounts and wakes the lead once.
+Use native controls first. If the app running this session dispatches workers
+and reports back itself, follow its flow for that and keep the permission,
+billing and acceptance checks here. Elsewhere the
+[batch script](references/cli-batches.md) handles the last two across accounts
+and wakes the lead once.
 
 - **One outcome.** Launch one worker and resume it for follow-ups.
 - **Several independent outcomes.** Put them in a queue that free workers
