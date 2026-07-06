@@ -447,8 +447,8 @@ after updating dev tools.
 | Projects/trust, hooks state, MCP, marketplaces/plugins, apps, desktop state, other feature toggles | Local `~/.codex/config.toml` | Preserve unmanaged settings, including `[shell_environment_policy.set]`. |
 | A running task's permission selection | That task's native permission controls | Observe separately; a file sync does not prove an existing task changed modes. |
 
-The template owns every `permissions.*` table. Keep one daily profile,
-`my-default`. For [read-only reviews](../config/agent/skills/agent-delegate/references/codex-cli.md#read-only-review),
+The template owns every `permissions.*` table. Keep `my-default` selected
+for daily work. For [read-only reviews](../config/agent/skills/agent-delegate/references/codex-cli.md#read-only-review),
 narrow that profile for one invocation to preserve its sensitive-path denies.
 A sync removes local-only profiles. Update worker references before renaming.
 
@@ -464,6 +464,47 @@ below the composer. Choose the named or custom profile if needed. The
 `--sandbox` and `--approve-for-me` when the daily profile is required.
 In the CLI, [`/permissions my-default --approval-policy=on-request --reviewer=auto_review`](https://learn.chatgpt.com/docs/cli/slash-commands#update-permissions-with-permissions)
 selects it for the current session.
+
+### Local VM administration
+
+Choose `my-infra` **before the first message** in a new desktop chat or run
+`my-infra codex` from the project directory. Verify `on-request` and
+`auto_review`. Keep `my-default` as the global default. Check for drift
+with `mise run sync:codex:check` after changing desktop presets.
+
+The [profile](../config/agent/codex/config.toml) [extends `my-default`](https://learn.chatgpt.com/docs/permissions).
+Both profiles share workspace rules, development tools, Git configuration
+and build caches. On macOS, Git needs read access to `~/.config` to follow
+the directory link and to both linked configuration files. This also makes
+other files under `~/.config` readable, including any credentials stored there.
+
+In `my-infra`, empty tables clear inherited rules. Replace the broad `:root`
+read with `:minimal` and disable the whole Cargo root before clearing the
+daily denies. Keep credential paths outside all ordinary grants and open a
+narrow project workspace. Only `my-infra` adds Tart storage and allows all
+proxy destinations, including private addresses. The sync expands the two VM socket directories for
+[Seatbelt](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/sandboxing/src/seatbelt.rs#L243-L250).
+
+| Operation | What to expect |
+|---|---|
+| Manage VM storage or use `tart exec` | The control socket is available inside the sandbox. Guest commands require a running VM and a responsive Tart Guest Agent. |
+| Boot a macOS VM | Request native review for the launch if desktop services are blocked. Even [headless Tart](https://github.com/cirruslabs/tart/blob/2.43.0/Sources/tart/Commands/Run.swift#L733-L739) uses AppKit. |
+| SSH from the Mac | Follow the [shared VM guidance](../config/agent/global.md#execution). Test `true` with strict host key verification. Request native review for the exact command if the alias or direct connection is unavailable. |
+
+The [macOS proxy](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/sandboxing/src/seatbelt.rs#L285-L322)
+can allow HTTPS while direct DNS and TCP remain restricted. The shell
+filter excludes `SSH_AUTH_SOCK` across profiles. Name resolution precedes
+authentication.
+
+**Review boundary.** An approved escalation can give that command full
+host access. This applies to other commands too. Existing command allow
+rules still apply. The daily profile's explicit read denies instead keep
+[approved commands sandboxed](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/core/src/tools/sandboxing.rs#L265-L280).
+Switching named profiles in a running chat can
+[preserve those denies](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/protocol/src/permissions.rs#L916-L945)
+or leave `approval_policy = "never"` after Full access. Check the effective
+settings on the next turn. Verified on 2026-12-21 with the desktop runtime
+0.179.0-alpha.5.1 and CLI 0.179.0.
 
 ### Recover an existing thread after a profile rename
 

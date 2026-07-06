@@ -101,6 +101,10 @@ class ConfigSyncTests(unittest.TestCase):
         self.assertNotIn("sandbox_workspace_write", after)
         self.assertEqual(after["default_permissions"], source["default_permissions"])
         self.assertEqual(after["approvals_reviewer"], source["approvals_reviewer"])
+        network = source["permissions"]["my-infra"]["network"]
+        network["unix_sockets"] = {
+            str(Path(path).expanduser()): access for path, access in network["unix_sockets"].items()
+        }
         self.assertEqual(after["permissions"], source["permissions"])
         self.assertEqual(after["features"]["network_proxy"], {"enabled": True})
         self.assertTrue(after["features"]["unrelated_feature"])
@@ -179,7 +183,7 @@ class ConfigSyncTests(unittest.TestCase):
         )
         config = tomllib.loads(sync.build_synced_config(SOURCE, self.target))
         self.assertEqual(config["default_permissions"], "my-default")
-        self.assertEqual(set(config["permissions"]), {"my-default"})
+        self.assertEqual(set(config["permissions"]), {"my-default", "my-infra"})
         self.assertEqual(config["approval_policy"], "on-request")
         self.assertEqual(config["approvals_reviewer"], "auto_review")
         profile = config["permissions"]["my-default"]
@@ -214,8 +218,64 @@ class ConfigSyncTests(unittest.TestCase):
         self.assertNotIn("~/.claude", roots)
         self.assertNotIn("~/.claude/.oauth_refresh.lock", roots)
         self.assertNotIn("retired.example", domains)
-        for path in ("~/.codex/auth.json", "~/.claude/.credentials.json", "~/.oci"):
-            self.assertEqual(profile["filesystem"][path], "deny")
+        blocked = {
+            "~/.ssh", "~/.aws", "~/.oci", "~/.kube", "~/.netrc", "~/.npmrc",
+            "~/.codex/auth.json", "~/.claude/.credentials.json", "~/.cargo/credentials.toml",
+        }
+        self.assertEqual({p for p, mode in profile["filesystem"].items() if mode == "deny"}, blocked)
+
+    def test_infra_inherits_git_and_workspace_rules_from_daily(self) -> None:
+        profiles = tomllib.loads(sync.build_synced_config(SOURCE, self.target))["permissions"]
+        daily = profiles["my-default"]["filesystem"]
+        infra = profiles["my-infra"]
+        self.assertEqual(infra["extends"], "my-default")
+        for path in (
+            "/opt/homebrew/etc/gitconfig", "~/.config", "~/.config/git/config",
+            "~/.config/git/themes.gitconfig",
+        ):
+            self.assertEqual(daily[path], "read")
+            self.assertNotIn(path, infra["filesystem"])
+        self.assertNotIn("/opt/homebrew/etc", daily)
+        self.assertNotIn(":workspace_roots", infra["filesystem"])
+
+    def test_infra_scopes_normal_reads_and_leaves_host_commands_reviewable(self) -> None:
+        config = tomllib.loads(sync.build_synced_config(SOURCE, self.target))
+        daily = config["permissions"]["my-default"]
+        infra = config["permissions"]["my-infra"]
+        fs = infra["filesystem"]
+        self.assertEqual(fs[":minimal"], "read")
+        blocked = {p for p, mode in daily["filesystem"].items() if mode == "deny"}
+        self.assertEqual({p for p, mode in fs.items() if mode == {}}, blocked | {":root"})
+        rules = daily["filesystem"] | fs
+        self.assertNotIn("deny", rules.values())
+        self.assertEqual(config["shell_environment_policy"]["filters"]["SSH_AUTH_SOCK"], "exclude")
+
+        # Dropping an inherited deny is safe only outside ordinary grants.
+        roots = daily["workspace_roots"] | infra["workspace_roots"]
+        grants = {p for p, enabled in roots.items() if enabled}
+        grants.update(p for p, mode in rules.items() if mode and not p.startswith(":"))
+        excluded = {Path(p).expanduser() for p in blocked}
+        for path in grants:
+            grant = Path(path).expanduser()
+            for private in excluded:
+                with self.subTest(grant=grant, private=private):
+                    self.assertFalse(private.is_relative_to(grant) or grant.is_relative_to(private))
+
+    def test_infra_keeps_build_caches_and_tart_access_separate_from_daily(self) -> None:
+        config = tomllib.loads(sync.build_synced_config(SOURCE, self.target))
+        daily = config["permissions"]["my-default"]
+        infra = config["permissions"]["my-infra"]
+        roots = {"~/.tart", "~/Library/Application Support/AureusRunner/tart"}
+        self.assertEqual(infra["workspace_roots"], {**dict.fromkeys(roots, True), "~/.cargo": False})
+        for path in ("~/.cargo/registry", "~/.cargo/git"):
+            self.assertEqual(infra["filesystem"][path], "write")
+        self.assertTrue(roots.isdisjoint(daily["workspace_roots"]))
+        self.assertNotIn("unix_sockets", daily["network"])
+        self.assertTrue(daily["network"]["allow_local_binding"])
+        self.assertEqual(set(infra["network"]), {"domains", "unix_sockets"})
+        sockets = {str(Path(root).expanduser() / "vms"): "allow" for root in roots}
+        self.assertEqual(infra["network"]["domains"], {"*": "allow"})
+        self.assertEqual(infra["network"]["unix_sockets"], sockets)
 
     def test_section_comments_are_not_duplicated(self) -> None:
         source_lines = SOURCE.read_text(encoding="utf-8").splitlines()

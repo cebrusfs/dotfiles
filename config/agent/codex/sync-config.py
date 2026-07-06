@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import difflib
+import json
 import os
 from pathlib import Path
 import re
@@ -117,6 +118,14 @@ def source_sections(lines: list[str]) -> dict[str, list[str]]:
                     continue
                 break
             sections[name] = lines[start:body_end]
+            if name.endswith(".network.unix_sockets"):
+                # Only socket keys require absolute paths. Keep filesystem
+                # rules portable and let Codex resolve them as usual.
+                home = json.dumps(str(Path.home()), ensure_ascii=False)[1:-1]
+                sections[name] = [
+                    line.replace('"~/', f'"{home}/', 1) if line.startswith('"~/') else line
+                    for line in sections[name]
+                ]
 
         index = end
     return sections

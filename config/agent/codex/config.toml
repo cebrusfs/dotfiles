@@ -25,8 +25,18 @@ extends = ":workspace"
 "~/.cargo" = true
 "~/.rustup" = true
 
-# Tool processes do not need raw login material for routine local development.
 [permissions.my-default.filesystem]
+# Name shared tool reads explicitly so my-infra can drop the broad :root read.
+"/opt/homebrew/bin" = "read"
+"/opt/homebrew/Cellar" = "read"
+"/opt/homebrew/opt" = "read"
+"/opt/homebrew/etc/gitconfig" = "read"
+# macOS checks the directory containing the Git symlink and its file targets.
+"~/.config" = "read"
+"~/.config/git/config" = "read"
+"~/.config/git/themes.gitconfig" = "read"
+
+# Tool processes do not need raw login material for routine local development.
 "~/.ssh" = "deny"
 "~/.aws" = "deny"
 "~/.oci" = "deny"
@@ -78,6 +88,47 @@ allow_local_binding = true
 "lh3.googleusercontent.com" = "allow"
 "aicode.googleapis.com" = "allow"
 "daily-cloudcode-pa.googleapis.com" = "allow"
+
+[permissions.my-infra]
+description = "Workspace, build caches and Tart RPC. Request review for SSH or VM startup."
+extends = "my-default"
+
+[permissions.my-infra.workspace_roots]
+"~/.cargo" = false
+"~/.tart" = true
+"~/Library/Application Support/AureusRunner/tart" = true
+
+[permissions.my-infra.filesystem]
+# Empty tables replace inherited rules with no grants. Remove the broad read
+# and Cargo root together with the denies that keep approved commands sandboxed.
+":root" = {}
+":minimal" = "read"
+"~/.ssh" = {}
+"~/.aws" = {}
+"~/.oci" = {}
+"~/.kube" = {}
+"~/.codex/auth.json" = {}
+"~/.claude/.credentials.json" = {}
+"~/.cargo/credentials.toml" = {}
+"~/.netrc" = {}
+"~/.npmrc" = {}
+
+# Grant Cargo's caches and locks individually to leave credentials out of scope.
+"~/.cargo/bin" = "read"
+"~/.cargo/registry" = "write"
+"~/.cargo/git" = "write"
+"~/.cargo/.package-cache" = "write"
+"~/.cargo/.package-cache-mutate" = "write"
+"~/.cargo/.global-cache" = "write"
+"~/.cargo/.global-cache-journal" = "write"
+
+[permissions.my-infra.network.domains]
+"*" = "allow"
+
+# The macOS proxy accepts only absolute socket paths. sync:codex expands ~/.
+[permissions.my-infra.network.unix_sockets]
+"~/.tart/vms" = "allow"
+"~/Library/Application Support/AureusRunner/tart/vms" = "allow"
 
 # Profile domain rules require the sandboxed-command network proxy.
 [features.network_proxy]
