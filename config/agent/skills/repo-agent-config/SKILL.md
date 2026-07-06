@@ -1,6 +1,9 @@
 ---
 name: repo-agent-config
-description: Build or maintain shared agent configuration for a repository. Use when adding or reviewing AGENTS.md, CLAUDE.md, GEMINI.md, .agents/skills, .codex, .claude, MCP files, hooks, or other per-repository configuration for Claude Code, Codex, and Antigravity.
+description: >-
+  Use when setting up, editing, migrating or reviewing project instructions,
+  skills, hooks, MCP or other repository configuration for Claude Code,
+  Codex and Antigravity.
 allowed-tools:
   - Read(~/.claude/skills/repo-agent-config/**)
   - Read(~/**/config/agent/skills/repo-agent-config/**)
@@ -8,27 +11,17 @@ allowed-tools:
 
 # Build Repo Agent Config
 
-Use this skill to set up agent config inside a normal application, library, or
-tooling repository. Keep one canonical source for shared repo instructions, and
-use `.agents/skills` as the canonical source for repo-local skills. Add
-tool-specific files only when a tool needs a native discovery path or actual
-tool-specific behavior.
+Keep shared instructions in one `AGENTS.md` at the repository root.
+Use a nested `AGENTS.md` only for rules specific to that subtree. Add
+tool-specific files only for required discovery or runtime behavior.
 
 ## Default Layout
 
-Start with this structure:
-
-```text
-AGENTS.md                  # Canonical repo instructions.
-.agents/
-  skills/<skill>/SKILL.md  # Canonical repo-scoped Agent Skills.
-```
-
-Add these only when needed:
+For a new project, start with `AGENTS.md` alone. Add other files as needed.
 
 | Path | Add when | Notes |
 |---|---|---|
-| `CLAUDE.md` | Claude-only instructions are needed, or Claude Code older than v2.1.277 must be supported (newer versions read `AGENTS.md` when no `CLAUDE.md` exists) | Symlink it to `AGENTS.md` or start it with an `@AGENTS.md` import; a `CLAUDE.md` with neither hides `AGENTS.md` from Claude. Do not duplicate content. |
+| `.agents/skills/<name>` | A workflow belongs to the repository | Keep its source here. |
 | `.claude/skills/<name>` | Claude Code must discover a repo-local skill | Use a per-skill adapter to the canonical source; see [Repo Skills](#repo-skills). |
 | `.codex/config.toml` | The repo needs Codex-specific settings, MCP, sandbox, fallback instruction filenames, or project hooks | Keep personal model/provider choices out of shared repo config. |
 | `.codex/hooks.json` or `.codex/rules/*.rules` | The repo needs Codex lifecycle enforcement or exec-policy rules | Hooks/rules load only for trusted Codex projects. Prefer repo-relative scripts. |
@@ -36,56 +29,49 @@ Add these only when needed:
 | `.agents/rules/*.md` | Antigravity workspace rules need activation metadata or behavior that should not always load | Keep durable cross-agent repo rules in `AGENTS.md`; use Antigravity rules for tool-specific activation. |
 | `.claude/settings.local.json` | A developer needs local Claude permissions or experiments | Usually do not commit; prefer user-local state. |
 
-## Instruction Files
-
-- Put repo-wide durable instructions in root `AGENTS.md`.
-- Put subtree-specific instructions in nested `AGENTS.md` only when the subtree
-  really differs.
-- Use `CLAUDE.md` and `GEMINI.md` as adapters, not second sources of truth.
-- If symlinks are acceptable in the repo, use `CLAUDE.md -> AGENTS.md` and,
-  only when necessary, `GEMINI.md -> AGENTS.md`.
-- If symlinks are undesirable for a cross-platform team, make `CLAUDE.md` a
-  one-line `@AGENTS.md` import: Claude Code reads `AGENTS.md` itself only when
-  no `CLAUDE.md` or `CLAUDE.local.md` exists at or above the working directory,
-  so a prose pointer replaces the shared file instead of loading it (verified
-  2026-11-16, code.claude.com/docs/en/memory). Other adapter files stay short
-  pointers to `AGENTS.md`.
-
-Avoid `.agents/AGENTS.md` as an instruction adapter. Current mainstream
-repo-local uses of `.agents/` include skills, Antigravity workspace rules, and
-Antigravity workspace MCP config; root `AGENTS.md` is the clearer canonical
-instruction path.
-
 ## Migration Workflow
 
-When converting an existing repo, do not start by editing prose. First inventory
-the actual adapter/config state, then migrate to the target layout:
+When creating or updating project instructions (including via `learn`),
+migrate safe legacy files in the same scope as part of the edit. Scan the
+whole repository only for a requested migration or audit. Reviews and
+audits only report findings. Skip migration during unrelated work.
 
-1. Inventory repo-local agent files and directories: `AGENTS.md`, `CLAUDE.md`,
-   `GEMINI.md`, `.agents/`, `.claude/`, `.codex/`, and `.gemini/`. Use
-   `ls -la`, `ls -l`, and `readlink` so symlinks, real files, empty
-   directories, and local-only settings are visible.
-2. In agent-config or dotfiles repos, also inventory the managed source of truth
-   and install mappings, such as `config/agent/**`, `docs/agent-config.md`, and
-   `install-conf/dotbot.conf.yaml`. Root adapters may be absent because they are
-   installed into user-level paths.
-3. Choose the canonical instruction file. Default to root `AGENTS.md` unless the
-   repo has a documented reason to use another source of truth.
-4. Move durable shared instructions into the canonical file. Convert tool entry
-   files to symlinks when the repo supports symlinks; when symlinks are
-   unsuitable, use an `@AGENTS.md` import for `CLAUDE.md` and tiny pointer files
-   for the rest.
-5. Decide each hidden tool directory by behavior: keep it only if it contains a
-   required runtime adapter, shared tool config, hook wiring, MCP config, or
-   repo-local workspace skill path; see [Repo Skills](#repo-skills). Remove
-   empty obsolete directories and ignore local-only state such as
-   `.claude/settings.local.json`.
-6. Before renaming or deleting a live hook target, update adapters first; keep
-   temporary compatibility only until sessions reload, then remove it and
-   verify no stale references.
-7. Verify the migration from filesystem evidence, not intent: `ls -l` /
-   `readlink` for adapters, `ls -la` for tool directories, and VCS status/diff
-   to confirm no generated, secret, or personal runtime state is tracked.
+1. Check VCS status, file types, link targets and references first. Inspect
+   `AGENTS.md`, `CLAUDE.md`, `.claude/CLAUDE.md`, `GEMINI.md` and legacy
+   instruction files under `.agents/` or `.claude/`. In dotfiles, distinguish
+   repository instructions from managed user files and install mappings.
+2. Check [discovery](#instruction-discovery) for the project's supported
+   clients. Preserve documented exceptions, necessary adapters and deliberate
+   host-specific rules. Leave `CLAUDE.local.md`, other private files and
+   unrelated edits alone. Never migrate a link target outside the repository.
+3. Move shared rules into the same scope's `AGENTS.md`. Merge complementary
+   text once, preserving meaning, relative links and import behavior. If
+   rules conflict, ownership is unclear or scope would change, leave the
+   affected files intact and ask about that decision.
+4. Update references. Remove redundant links, pure `@AGENTS.md` imports and
+   duplicate copies only after verifying the surviving file and client
+   compatibility. When `AGENTS.md` itself is a link, preserve its contents
+   before removing any target. Never write through a link by accident.
+5. Check the diff, link targets and remaining consumers. Verify the intended
+   instructions still load where feasible and report untested clients. A
+   second pass should find nothing else to migrate.
+
+## Instruction Discovery
+
+Verified 2026-12-12 against the linked client documentation.
+
+- [Claude Code](https://code.claude.com/docs/en/memory#agentsmd) supports
+  `AGENTS.md` from v2.1.277 with the built-in plugin available. By default,
+  `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` in the working
+  directory or an ancestor suppress direct loading. The user's global
+  `~/.claude/CLAUDE.md` is exempt. The `claude-md-and-agents-md` mode reads
+  both. Don't assume other users share your settings. For clients requiring
+  `CLAUDE.md`, retain a relative symlink or an `@AGENTS.md` import.
+- [Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
+  prefers `AGENTS.override.md` over `AGENTS.md` in the same directory.
+- [Antigravity](https://antigravity.google/docs/rules/) discovers
+  `AGENTS.md` at the workspace and up to the repository root. Check the
+  workspace opened in the IDE before relying on nested instructions.
 
 ## Repo Skills
 
@@ -128,12 +114,14 @@ Use hidden tool directories for runtime behavior, not shared instruction prose:
 When a setting affects all agents, put it in `AGENTS.md`. When it mechanically
 enforces behavior for one tool, put it under that tool's directory.
 
+Before renaming or deleting a live hook target, update its adapters first.
+Check for stale references and account for sessions using cached settings.
+
 ## Review Checklist
 
 1. Is there exactly one canonical repo instruction file?
-2. Are adapter files symlinks, an `@AGENTS.md` import (`CLAUDE.md`), or tiny
-   pointers instead of copied prose? Verify actual filesystem state with
-   `ls -l` / `readlink`; prefer symlinks when the repository supports them.
+2. Does each remaining adapter have a verified consumer or compatibility
+   requirement?
 3. Are repo skills under `.agents/skills`, with native discovery adapters
    verified for every target host, and are user-global skill sources kept out
    of repo-local `.agents/skills`?

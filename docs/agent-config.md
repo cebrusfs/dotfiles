@@ -42,19 +42,10 @@ Keep durable instruction content in one of two places:
 - `config/agent/global.md`: personal defaults for every repository and agent.
 - `AGENTS.md`: instructions that only apply to this dotfiles repository.
 
-Adapters should point at those files instead of copying their contents. In this
-repo, `CLAUDE.md` is a symlink to `AGENTS.md` for Claude Code. Do not add a
-root `GEMINI.md`: Antigravity can read both `AGENTS.md` and `GEMINI.md`, so a
-duplicate root adapter can load the same rules twice.
-
-## This Repo's Local Layout
-
-The root of this repository should stay minimal:
-
-| Path | Purpose |
-|---|---|
-| `AGENTS.md` | Canonical repo-local instructions for every agent |
-| `CLAUDE.md -> AGENTS.md` | Claude Code adapter for the same repo-local instructions |
+All three clients use the root `AGENTS.md` directly. Keep the user-level
+links to `config/agent/global.md` separate. Follow the
+[migration workflow](../config/agent/skills/repo-agent-config/SKILL.md#migration-workflow)
+when editing project instructions.
 
 Do not add `.agents/AGENTS.md`; `.agents/` is for repo-scoped skills and
 Antigravity workspace MCP config, not instruction shims. Do not add
@@ -79,7 +70,7 @@ implicit.
 
 | Agent | Auto-load behavior | Adapter decision |
 |---|---|---|
-| Claude Code | Reads `CLAUDE.md` for global and repo-local instructions; v2.1.277+ falls back to `AGENTS.md` only when no `CLAUDE.md` or `CLAUDE.local.md` exists at or above the working directory (verified 2026-11-16, [memory docs](https://code.claude.com/docs/en/memory)). | Root `CLAUDE.md` stays a symlink to `AGENTS.md` so Claude reads the canonical repo instructions without copied prose. |
+| Claude Code | Loads global `~/.claude/CLAUDE.md`. See [project discovery](../config/agent/skills/repo-agent-config/SKILL.md#instruction-discovery). | The [user settings](../config/agent/claude/settings.json) enable [both instruction filenames](https://code.claude.com/docs/en/memory#choose-which-instruction-files-load) so local or ancestor Claude files cannot mask shared rules. Distinct files in older projects may both contribute instructions. |
 | Codex | Reads `AGENTS.md` for global and repo-local instructions, and discovers shared skills through the cross-agent skills path. | Use Codex's native instruction filename while keeping shared skills out of Codex-owned state, cache, and bundled system skill directories. |
 | Antigravity CLI | Reads the Gemini global guidance, repo-local `AGENTS.md`, and its CLI-specific user skills and settings locations. | Keep it on the same global Gemini guidance while preserving native skill discovery and merging stable settings into CLI-owned runtime config. |
 | Antigravity IDE / 2.0 | Reads the Gemini global guidance, repo-local `AGENTS.md`, and IDE/2.0 skill locations. | Keep IDE/2.0 skill adapters separate because those clients check their own skill discovery locations. |

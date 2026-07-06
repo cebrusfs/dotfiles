@@ -66,7 +66,7 @@ src=$(cd "$(readlink -f ~/.agents/skills)/../../.." && pwd) &&
 | A tool's mechanics or recipes (jj, delegation, GitHub issues, repository agent config) | that skill under `config/agent/skills/` |
 | How lessons are captured, routed, or applied | `config/agent/skills/learn/SKILL.md` |
 | Adapter wiring, permission posture, hooks | `docs/agent-config.md` and `config/agent/<host>/`. A rule stated in prose and enforced by a hook changes in both; adding or relaxing enforcement is policy |
-| One repository only | Its `AGENTS.md` (create it with `repo-agent-config` if absent) or a repo-local skill following [Repo Skills](../repo-agent-config/SKILL.md#repo-skills); if agent config is unwelcome there, a host-local uncommitted file, reported as such |
+| One repository only | Before creating or updating project instructions, follow [repo-agent-config migration](../repo-agent-config/SKILL.md#migration-workflow) in the affected scope. Put workflows in [repo skills](../repo-agent-config/SKILL.md#repo-skills). If agent config is unwelcome, use a host-local uncommitted file and report it. |
 | Private, corp, or personal context | A private local file outside the shared repository |
 
 A repository-vendored copy of a shared skill is that repository's runtime
