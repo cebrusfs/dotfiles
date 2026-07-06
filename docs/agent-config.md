@@ -217,6 +217,21 @@ shell-specific multiline quoting such as `$'...\n...'`. For multiline commit
 messages, feed the message through stdin or a temporary message file under
 `$TMPDIR` instead of relying on shell escape syntax.
 
+`config/agent/hooks/plan-headroom.py` injects a compact one-line subscription
+headroom note at the tail of the current turn so earlier prompt cache prefixes
+remain intact. It uses a non-blocking stale-while-revalidate cache under
+`$XDG_STATE_HOME/agent-hooks/plan-headroom/` (`cache.json`, mode `0600`, no
+emails or account IDs) and spawns a detached `--refresh` process guarded by a
+lockfile when the cache is missing or past its 15-minute TTL. The refresh runs
+zero-turn, zero-token probes in parallel (`claude -p '/usage' --safe-mode`,
+`codex app-server --stdio`, and `agy --no-server usage --json`). It skips
+workers (`AGENT_DELEGATE_WORKER=1`), safe mode (`CLAUDE_CODE_SAFE_MODE=1`),
+and Antigravity subagents (`rootConversationId != conversationId`), and
+throttles re-injection per session to the first turn, meaningful shifts, or a
+20-minute interval. Claude and Codex register it on `UserPromptSubmit`;
+Antigravity registers it on `PreInvocation` through `antigravity-hook.py`,
+gated on `invocationNum == 0` so it runs once per turn.
+
 Run hook tests through `mise run test:hooks`, or set `PYTHONDONTWRITEBYTECODE=1`
 when invoking `python3 -m unittest` directly. Bare Python test runs write
 `__pycache__` into `config/agent/hooks/`.

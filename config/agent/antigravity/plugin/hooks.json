@@ -27,6 +27,15 @@
       }
     ]
   },
+  "dotfiles-plan-headroom": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "command -v python3 >/dev/null 2>&1 || exit 0; exec python3 ../../hooks/antigravity-hook.py pre-invocation plan-headroom.py --lead agy",
+        "timeout": 10
+      }
+    ]
+  },
   "dotfiles-commit-nudge": {
     "Stop": [
       {

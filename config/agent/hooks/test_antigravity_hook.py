@@ -257,6 +257,68 @@ class Stop(AdapterTestCase):
         self.assertFalse(marker.exists())
 
 
+class PreInvocation(AdapterTestCase):
+    def test_injects_context_on_first_invocation(self) -> None:
+        hook = self.fake_hook(
+            """
+            assert data["hook_event_name"] == "UserPromptSubmit"
+            assert data["session_id"] == "conv-1"
+            print(json.dumps({
+                "hookSpecificOutput": {
+                    "hookEventName": "UserPromptSubmit",
+                    "additionalContext": "Plan headroom (1m ago): claude 7d 40%."
+                }
+            }))
+            """
+        )
+        verdict = adapter.pre_invocation(
+            {
+                "invocationNum": 0,
+                "conversationId": "conv-1",
+                "rootConversationId": "conv-1",
+                "workspacePaths": [str(self.workspace)],
+            },
+            hook,
+        )
+        self.assertEqual(
+            verdict,
+            {
+                "injectSteps": [
+                    {
+                        "systemMessage": {
+                            "systemMessage": "Plan headroom (1m ago): claude 7d 40%."
+                        }
+                    }
+                ]
+            },
+        )
+
+    def test_skips_followup_invocations_and_subagents(self) -> None:
+        marker = self.tmp / "ran"
+        hook = self.fake_hook(f"open({str(marker)!r}, 'w').close()")
+        self.assertIsNone(
+            adapter.pre_invocation(
+                {"invocationNum": 1, "conversationId": "c1", "rootConversationId": "c1"},
+                hook,
+            )
+        )
+        self.assertIsNone(
+            adapter.pre_invocation(
+                {"invocationNum": 0, "conversationId": "sub", "rootConversationId": "root"},
+                hook,
+            )
+        )
+        self.assertFalse(marker.exists())
+
+    def test_silent_hook_returns_none(self) -> None:
+        self.assertIsNone(
+            adapter.pre_invocation(
+                {"invocationNum": 0, "conversationId": "c1", "rootConversationId": "c1"},
+                self.fake_hook("pass"),
+            )
+        )
+
+
 class Main(AdapterTestCase):
     def test_prints_the_verdict_as_json(self) -> None:
         hook = self.fake_hook("print('no', file=sys.stderr); sys.exit(2)")

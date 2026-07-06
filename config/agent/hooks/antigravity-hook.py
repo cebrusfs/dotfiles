@@ -12,7 +12,7 @@ This adapter translates the payload (including `cwd`, `continuationActive`,
 from the workspace, and translates its verdict, so the shared hooks keep a
 single format.
 
-Run antigravity-hook.py <pre-tool-use|stop> <hook> [hook-args...] with a script
+Run antigravity-hook.py <pre-tool-use|pre-invocation|stop> <hook> [hook-args...] with a script
 path relative to this directory. Adapter errors fail open, matching the Claude
 and Codex adapters, which skip the hooks when python3 is missing.
 """
@@ -131,6 +131,37 @@ def pre_tool_use(
     return None
 
 
+def pre_invocation(
+    data: dict[str, Any], hook: str, hook_args: list[str] | None = None
+) -> dict[str, Any] | None:
+    # Fire only once at the start of a turn, not on every tool-result round.
+    if data.get("invocationNum", 0) != 0:
+        return None
+    if is_subagent(data):
+        return None
+    cwd = resolve_cwd(data) or os.getcwd()
+    result = run_hook(
+        hook,
+        {
+            "hook_event_name": "UserPromptSubmit",
+            "session_id": str(data.get("conversationId") or ""),
+            "cwd": cwd,
+        },
+        cwd,
+        hook_args=hook_args,
+    )
+    verdict = parse_object(result.stdout)
+    specific = verdict.get("hookSpecificOutput")
+    context = (
+        specific.get("additionalContext")
+        if isinstance(specific, dict)
+        else verdict.get("additionalContext")
+    )
+    if isinstance(context, str) and context:
+        return {"injectSteps": [{"systemMessage": {"systemMessage": context}}]}
+    return None
+
+
 def stop(
     data: dict[str, Any], hook: str, hook_args: list[str] | None = None
 ) -> dict[str, Any] | None:
@@ -166,6 +197,7 @@ HANDLERS: dict[
     str, Callable[[dict[str, Any], str, list[str] | None], dict[str, Any] | None]
 ] = {
     "pre-tool-use": pre_tool_use,
+    "pre-invocation": pre_invocation,
     "stop": stop,
 }
 
