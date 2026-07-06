@@ -203,6 +203,9 @@ class ConfigSyncTests(unittest.TestCase):
         # On-demand ACP can disable telemetry and keep session state in a temporary directory.
         self.assertNotIn("play.googleapis.com", domains)
         roots = profile["workspace_roots"]
+        self.assertTrue(roots["~/Library/Caches/org.swift.swiftpm/manifests"])
+        self.assertNotIn("~/Library/Caches/org.swift.swiftpm", roots)
+        self.assertNotIn("~/Library/Caches", roots)
         self.assertNotIn("~/.gemini", roots)
         self.assertNotIn("~/.gemini/antigravity-cli", roots)
         # A macOS writable root cannot be removed when Claude releases the lock.
