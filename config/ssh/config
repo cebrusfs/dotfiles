@@ -27,31 +27,22 @@ Host nslab
 
 # Oracle
 Host amd-micro
-    HostName 152.70.104.204
-    User ubuntu
-Host vpn arm-light
-    HostName vpn.cerberus.fish
+    HostName 129.203.189.35
     User ubuntu
 Host arm-perf
-    HostName 138.3.221.172
+    HostName 168.110.49.255
+    User ubuntu
+Host arm-homelab
+    HostName 161.33.174.59
     User ubuntu
     ForwardAgent yes
-
-Host amd-oracle
-    HostName 140.245.83.228
-    User opc
-
-# GCP
-Host free-us
-    HostName 34.23.13.111
-    User cebrusfs
 
 # Layerstack
 
 # }}}
 
 # Non-Corp
-Host amd-micro vpn arm-perf amd-oracle free-us ws*
+Host amd-micro arm-perf arm-homelab ws*
     Tag tmux-integration
 
     # Enable tty
