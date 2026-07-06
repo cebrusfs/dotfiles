@@ -7,6 +7,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import tempfile
 import textwrap
 import unittest
@@ -209,17 +210,19 @@ class Stop(AdapterTestCase):
         subagent = self.stop_payload(
             conversationId="sub-1", rootConversationId="root-1"
         )
-        self.assertEqual(
-            adapter.stop(subagent, hook),
-            {"decision": "continue", "reason": "worker=1"},
-        )
         top_level = self.stop_payload(
             conversationId="root-1", rootConversationId="root-1"
         )
-        self.assertEqual(
-            adapter.stop(top_level, hook),
-            {"decision": "continue", "reason": "worker="},
-        )
+        with mock.patch.dict(os.environ):
+            os.environ.pop("AGENT_DELEGATE_WORKER", None)
+            self.assertEqual(
+                adapter.stop(subagent, hook),
+                {"decision": "continue", "reason": "worker=1"},
+            )
+            self.assertEqual(
+                adapter.stop(top_level, hook),
+                {"decision": "continue", "reason": "worker="},
+            )
 
     def test_silent_hook_lets_the_turn_end(self) -> None:
         self.assertIsNone(adapter.stop(self.stop_payload(), self.fake_hook("pass")))
