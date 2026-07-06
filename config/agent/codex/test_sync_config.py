@@ -222,6 +222,7 @@ class ConfigSyncTests(unittest.TestCase):
         blocked = {
             "~/.ssh", "~/.aws", "~/.oci", "~/.kube", "~/.netrc", "~/.npmrc",
             "~/.codex/auth.json", "~/.claude/.credentials.json", "~/.cargo/credentials.toml",
+            "~/.gemini/oauth_creds.json", "~/.docker/config.json", "~/Library/Preferences/.wrangler",
         }
         self.assertEqual({p for p, mode in profile["filesystem"].items() if mode == "deny"}, blocked)
 

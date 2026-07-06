@@ -47,6 +47,9 @@ extends = ":workspace"
 "~/.cargo/credentials.toml" = "deny"
 "~/.netrc" = "deny"
 "~/.npmrc" = "deny"
+"~/.gemini/oauth_creds.json" = "deny"
+"~/.docker/config.json" = "deny"
+"~/Library/Preferences/.wrangler" = "deny"
 
 # Colocated jj snapshots and commits write workspace Git metadata, so jj can
 # stay sandboxed. Hooks and config stay read-only because a later unsandboxed
@@ -113,6 +116,9 @@ extends = "my-default"
 "~/.cargo/credentials.toml" = {}
 "~/.netrc" = {}
 "~/.npmrc" = {}
+"~/.gemini/oauth_creds.json" = {}
+"~/.docker/config.json" = {}
+"~/Library/Preferences/.wrangler" = {}
 
 # Grant Cargo's caches and locks individually to leave credentials out of scope.
 "~/.cargo/bin" = "read"
