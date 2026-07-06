@@ -1,10 +1,10 @@
 ---
 name: agent-learn
 description: >-
-  Use for reusable user corrections, preferences, explicit requests to
-  remember a rule, non-obvious fixes worth preserving, or audits of shared
-  agent guidance and skills. Skip one-off tasks, transient failures, and
-  private details.
+  Use for reusable user corrections, preferences, requests to redistribute
+  work or remember a rule, non-obvious fixes worth preserving, or audits of
+  shared agent guidance and skills. Skip one-off tasks, transient failures,
+  and private details.
 allowed-tools:
   - Read(~/.claude/skills/dotfiles/skills/agent-learn/**)
   - Read(~/**/config/agent/skills/agent-learn/**)
@@ -34,17 +34,32 @@ allowed-tools:
 The most restrictive matching tier wins. A preference says how to do something
 already allowed; policy changes what is allowed, required, or always loaded.
 
-- Apply: a narrow preference correction as expressed; verified factual rot
-  (paths, flags, selectors, versions); wording without a meaning change.
-- Propose first: safety, permission, sandbox, or approval behavior; model
-  routing, thresholds, or ceilings; new policy or restructuring always-loaded
-  guidance; unclear scope.
-- Never: one-offs as policy; secrets or private, corp, or personal details;
-  bypassing a repository's checks or VCS protections.
+- **Apply** narrow preference corrections as expressed, including
+  [reusable delegation feedback](#delegation-feedback). Fix verified factual
+  errors (paths, flags, selectors, versions) and clarify wording without
+  changing its meaning.
+- **Propose first** for model routing changes beyond the worker preferences
+  below. Also propose changes to safety, permissions, sandboxing, approvals,
+  thresholds or ceilings, new policy, restructuring of always-loaded
+  guidance and changes with unclear scope.
+- **Never** turn one-offs into policy, save secrets or private, corp or
+  personal details, or bypass a repository's checks or VCS protections.
 
 An approval given in this task for a shown diff or stated scope covers that
 scope. The instruction that prompted the lesson is not that approval, even
 when it asks for the guidance to change.
+
+## Delegation feedback
+
+After correcting the current assignment, automatically update the relevant
+decision in [`agent-delegate`](../agent-delegate/SKILL.md) when the user's
+feedback would improve a similar task. Capture the condition that matters,
+the tradeoff and how it changes the split, ownership or verification.
+
+Save a model preference only when the user makes its recurring scope clear.
+Keep alternatives available under [Routes](../agent-delegate/SKILL.md#routes).
+Switching models to use today's spare quota is a one-off. A standing
+requirement to use or exclude a model changes policy and needs approval.
 
 ## Routing
 

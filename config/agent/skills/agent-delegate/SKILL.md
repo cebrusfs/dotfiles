@@ -1,8 +1,9 @@
 ---
 name: agent-delegate
 description: >-
-  For the lead when choosing, dispatching, checking, resuming or cancelling
-  native or cross-provider workers.
+  For the lead when splitting or reassigning work and when choosing,
+  dispatching, checking, resuming or cancelling native or cross-provider
+  workers.
 allowed-tools:
   - Read(~/.claude/skills/dotfiles/skills/agent-delegate/**)
   - Read(~/**/config/agent/skills/agent-delegate/**)
@@ -55,10 +56,11 @@ from blind reviews.
 
 ## Model selection
 
-The lead chooses each worker's model and effort from the client's current
-options, accounting for [subscription capacity](#routes). Prefer an
-efficient general-purpose model for routine, easily verified work. Favor
-stronger reasoning for ambiguity, independent review or costly mistakes.
+The lead chooses each worker's model and effort from current options.
+Use learned model preferences to judge task fit. Keep all suitable routes
+eligible and compare [subscription capacity](#routes) for each assignment.
+Prefer an efficient general-purpose model for routine, easily verified work.
+Favor stronger reasoning for ambiguity, independent review or costly mistakes.
 For an important second opinion, favor a different model provider when
 routes are otherwise comparable. Two clients can offer the same model.
 
@@ -115,6 +117,8 @@ or counterexamples to a specific assumption.
 - If a worker stalls or fails, stop or isolate it and inspect partial
   changes before taking over. Diagnose the cause and recover only unfinished
   work. On user cancellation, stop the affected jobs without retrying.
+- When the user changes the split, reconcile completed and in-flight work
+  before transferring ownership. Reassign the remaining work.
 
 ## Verification
 
@@ -122,5 +126,6 @@ Reconcile accepted, failed and unresolved IDs against batch inputs before
 trusting totals. Follow up on exceptions without rerunning accepted items.
 
 The lead verifies the integrated result against the goal, reuses applicable
-evidence and reports missing checks or reviews. Only the lead applies
-durable lessons through `agent-learn`.
+evidence and reports missing checks or reviews. When the user corrects a
+delegation decision or asks to redistribute work, the lead runs
+[`agent-learn`](../agent-learn/SKILL.md#delegation-feedback) before finishing.

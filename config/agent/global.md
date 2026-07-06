@@ -129,8 +129,9 @@ what would be shared and get my opt-in first.
   for it.
 * When corrected, given an override or preference, or after verifying a
   non-obvious fix, consider whether it would change a future task. If so,
-  use `agent-learn` before finishing. Ask before changing safety, permissions,
-  model routing or other policy, or when the intended preference is unclear.
+  use `agent-learn` before finishing. Follow its approval rules for model
+  routing. Ask before changing safety, permissions or other policy, or
+  when the intended preference is unclear.
 * Before claiming completion, verify the requested outcome with relevant
   checks, observed behavior, or direct read-back. State any unverified part.
 
