@@ -237,12 +237,19 @@ class MessageValidationTests(unittest.TestCase):
             error,
         )
 
-    def test_failure_explains_body_paragraph_order(self) -> None:
+    def test_optional_body_can_give_context_and_outcome(self) -> None:
+        message = (
+            "jj: preserve workspaces with ignored files\n\n"
+            "Snapshots can omit ignored files. Cleanup now leaves those "
+            "workspaces for review."
+        )
+        self.assertEqual(check(f"jj describe -m {shlex.quote(message)}"), 0)
+
+    def test_failure_keeps_the_body_optional(self) -> None:
         error = check_error("jj commit -m 'invalid message'")
 
-        self.assertIn("first any missing what or behavior", error)
-        self.assertIn("why (the reason, constraint, or trade-off)", error)
-        self.assertNotIn("Why:", error)
+        self.assertIn("A clear title can stand alone", error)
+        self.assertIn("safe to publish", error)
 
     def test_unrelated_help_and_bare_new_commands_pass(self) -> None:
         for command in (

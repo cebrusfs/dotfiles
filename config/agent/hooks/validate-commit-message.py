@@ -227,20 +227,16 @@ def print_failure(errors: list[str]) -> None:
         print(f"- {error}", file=sys.stderr)
     print(
         """
-Use:
+Examples
   core: tighten commit validation
   docs: clarify setup steps
   agent: share hook scripts
 
-Avoid:
+Avoid
   feat: tighten commit validation
   chore: update hooks
 
-Body:
-  Use short, unlabeled paragraphs: first any missing what or behavior, then
-  why (the reason, constraint, or trade-off). Add risk, verification, or
-  rollout detail only when it informs a future decision. Do not repeat the
-  title or diff.
+A clear title can stand alone. Keep any body brief and safe to publish.
 """.rstrip(),
         file=sys.stderr,
     )

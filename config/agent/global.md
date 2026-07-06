@@ -121,6 +121,11 @@ for model selection, CLI recipes, and worker boundaries.
 
 ## Version Control
 
+* Write commit messages for a public audience. Use a short
+  `component: title` summary. Skip Conventional Commits prefixes such as
+  `feat(...):` or `fix(...):`. Let a clear title stand alone. When the
+  reason matters, briefly give the context and outcome after a blank line.
+  Leave out personal details, private links and the work log.
 * Do not add agent metadata to commit messages: AI attribution/signatures,
   session/thread IDs or URLs, or the authoring agent's model, provider, worker,
   or routing details. Tool/model names are fine when they describe the change.
@@ -142,5 +147,3 @@ for model selection, CLI recipes, and worker boundaries.
   naming the target. Never run `jj op abandon`, `jj util gc`, or
   `jj git push`, and never bypass VCS safety or immutability protections such
   as `jj --ignore-immutable`; publishing is my job. `jj op log` is read-only.
-* Do not use Conventional Commits format (e.g., `feat(...):`, `fix(...):`). Use
-  `component: title` instead.
