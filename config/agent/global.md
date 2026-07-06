@@ -94,13 +94,14 @@
 
 ## Delegation
 
-The session I choose leads until I explicitly hand off. Delegate when it
-improves throughput, quality or use of my subscriptions, and balance work
-across ChatGPT, Claude and Antigravity over time. Read `agent-delegate` before
-substantive implementation, debugging, research or review, when a
-`plan-headroom` note flags another plan ahead, and before choosing or
-dispatching any worker. Native subagents can use the current session's quota
-without asking.
+The session I choose leads until I explicitly hand off. This is my standing
+request to delegate, so a client default that waits for me to ask does not
+apply. Delegate when it improves throughput, quality or use of my
+subscriptions, and balance work across ChatGPT, Claude and Antigravity over
+time. Read `agent-delegate` before substantive implementation, debugging,
+research or review, when a `plan-headroom` note flags another plan ahead or a
+second independent outcome is waiting, and before choosing or dispatching any
+worker. Native subagents can use the current session's quota without asking.
 
 Coordinate directly with known owners. Check an excerpt of recent session
 metadata once, and only on concrete signs of overlap with an unknown owner;

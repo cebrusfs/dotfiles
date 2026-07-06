@@ -18,9 +18,15 @@ Apply the [global delegation policy](../../global.md#delegation) first.
 ## Choose the work
 
 Use tools for deterministic work. Keep cheap or tightly coupled tasks
-inline. Delegate a substantial independent outcome when parallelism,
-isolation, a second opinion or [plan balance](#routes) justifies the
-handoff.
+inline. Coupled means a step needs the previous step's result, not that
+both serve the same project. Delegate a substantial independent outcome
+when parallelism, isolation, a second opinion or [plan balance](#routes)
+justifies the handoff.
+
+Judge the work as it accumulates, not message by message. Small requests
+in a conversation can grow into a long inline stretch. Once a second
+independent outcome is waiting, dispatch it before continuing, starting
+with what the user called the main goal. Keep the lead free to answer.
 
 The lead defines each worker's scope within the authorized task. Assign
 one owner per outcome, including its focused tests and verification.
