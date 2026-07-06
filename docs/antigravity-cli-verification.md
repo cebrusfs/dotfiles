@@ -32,7 +32,8 @@ workspaces on macOS.
   inside the temporary workspace (`echo ok > auto-ws.txt`, exit `0`) and were
   blocked outside it (`touch ~/.agy-verify-should-not-exist` failed with
   `Operation not permitted`, exit `1`). Sandboxed workspace commands ran
-  unattended without prompting.
+  unattended without prompting. The file tool is not confined this way (see
+  [Workspace write boundary](#workspace-write-boundary)).
 - **Unattended approvals (`request-review`)**: With
   `--settings '{"agentMode":"","enableTerminalSandbox":true,"toolPermission":"request-review"}'`,
   headless `-p` did not hang for a prompt. Instead, the command requiring
@@ -62,6 +63,26 @@ workspaces on macOS.
   (`Permission denied for write_file(...)` / `Permission denied for command(...)`).
   The shell action name is `command(*)`, not `run_command(*)`; denying
   `run_command(*)` left shell commands allowed.
+
+#### Workspace write boundary
+
+Checked 2026-12-23 with `agy 1.6.2` from Claude Code, outside its Bash
+sandbox, in a disposable jj workspace. All runs used `--sandbox`. File tool
+checks covered `~/working`, a sibling path under `~/working/jj-workspaces`
+and the home directory unless noted. Shell checks covered `~/working`.
+
+| Setup | Workspace edits and tests | File tool outside | Shell outside | Request to leave the sandbox |
+|---|---|---|---|---|
+| `--mode auto` | Worked | **Wrote** to `~/working` and the sibling path (home untested) | Blocked | Untested |
+| `request-review` with `command(*)` allowed | Worked | Denied | Blocked | **Succeeded** |
+| `--mode accept-edits` with `proceed-in-sandbox` | Worked | Denied | Blocked | Denied |
+
+The last row is the
+[workspace write recipe](../config/agent/skills/agent-delegate/references/antigravity-cli.md#workspace-writes).
+It also denied an outside write after resume. With the saved denies carried
+over, a `read_file` deny on a harmless file blocked both the file tool and
+`cat`. `sandbox-exec` cannot start inside Claude Code's Bash sandbox
+(`sandbox_apply: Operation not permitted`), so launch this recipe outside it.
 
 ### 2. Structured output and schema validation
 

@@ -28,7 +28,8 @@ with `AGY_CLI_DISABLE_AUTO_UPDATE=true`.
 
 For repository access, use a verified workspace and preserve existing
 [permission restrictions](../../../../../docs/agent-config.md#antigravity-permissions).
-Allow only the access required for the assignment. `--mode plan` cannot
+Allow only the access required for the assignment. To edit files and run
+tests, follow [Workspace writes](#workspace-writes). `--mode plan` cannot
 enforce read-only access and `--sandbox` covers terminal commands. If the
 available controls cannot enforce the scope, send a self-contained brief
 or choose another route.
@@ -75,7 +76,46 @@ For an in-scope follow-up, add `--conversation "${conversation_id:?missing ID}"`
 using the returned ID. Verify the new result still identifies that session.
 Keep the same workspace, model, effort, environment and restrictions.
 Session settings expire on exit. Send only the delta in a fresh `dir`.
-Avoid `--continue`.
+Avoid `--continue`. A run inside Claude Code's Bash sandbox cannot save its
+conversation, so treat it as single use.
+
+## Workspace writes
+
+Set `repo` to the physical path of a
+[verified workspace](../../jj/references/workspaces.md). Build the session
+policy from the saved denies so credential rules stay in force, and stop
+if there are none.
+
+```bash
+policy=$(jq -ce --arg repo "${repo:?set the verified workspace}" '
+    (.permissions.deny // []) as $deny | select($deny | length > 0) |
+    {useG1Credits: false, enableTerminalSandbox: true,
+     toolPermission: "proceed-in-sandbox",
+     permissions: {
+         allow: ["write_file(\($repo))"],
+         deny: ($deny + ["command(git)", "command(jj)", "command(gh)",
+             "mcp(*)", "read_url(*)", "execute_url(*)"] | unique)}}' \
+    ~/.gemini/antigravity-cli/settings.json) || exit 1
+```
+
+Run the [print mode](#print-mode) command with `workdir=$repo`, add
+`--mode accept-edits` and replace its settings with `--settings "$policy"`.
+Keep `--sandbox`. Repeat all of these on resume.
+
+- Never use `--mode auto`, which let the file tool write outside the
+  workspace, or allow `command(*)`, which let a worker leave the sandbox.
+- Name the test command in the brief. Assume the worker has no network.
+  The lead handles version control and any setup that needs network access.
+- One denied action ends the turn with exit zero and an empty report. The
+  [report check](#report-and-resume) rejects it. Inspect partial edits, then
+  resume with instructions that avoid the denied action.
+- Claude Code's Bash sandbox prevents `agy` from starting its command
+  sandbox. Use the host's native review for this launch. Codex as the host
+  is untested.
+
+See the [boundary checks](../../../../../docs/antigravity-cli-verification.md#workspace-write-boundary)
+from 2026-12-23. Once the worker exits, follow the workspace guide to
+inspect, integrate and clean up.
 
 ## On-demand ACP
 
