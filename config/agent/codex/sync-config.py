@@ -188,7 +188,12 @@ def build_synced_config(source: Path, target: Path) -> str:
     sections = source_sections(source_lines)
     target_lines = load_lines(target)
     # Do not silently repair malformed local settings by stripping managed keys.
-    tomllib.loads("".join(target_lines))
+    local = tomllib.loads("".join(target_lines))
+    # Codex records a one-time accessibility check alongside the managed TUI
+    # defaults. Both true and false mean the client has already run the check.
+    detected = local.get("tui", {}).get("screen_reader_detection_done")
+    if "tui" in sections and isinstance(detected, bool):
+        sections["tui"].append(f"screen_reader_detection_done = {str(detected).lower()}\n")
     kept_lines = trim_blank_edges(strip_synced_content(target_lines))
 
     result: list[str] = []

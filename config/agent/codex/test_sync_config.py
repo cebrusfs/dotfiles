@@ -124,6 +124,21 @@ class ConfigSyncTests(unittest.TestCase):
         config = tomllib.loads(sync.build_synced_config(SOURCE, self.root / "new.toml"))
         for key in ("model", "model_reasoning_effort", "plan_mode_reasoning_effort"):
             self.assertNotIn(key, config)
+        self.assertNotIn("screen_reader_detection_done", config["tui"])
+
+    def test_preserves_local_screen_reader_detection_across_syncs(self) -> None:
+        for value in ("true", "false"):
+            with self.subTest(value=value):
+                self.target.write_text(
+                    f"[tui]\nstatus_line = []\nscreen_reader_detection_done = {value}\n",
+                    encoding="utf-8",
+                )
+                desired = sync.build_synced_config(SOURCE, self.target)
+                tui = tomllib.loads(desired)["tui"]
+                self.assertIs(tui["screen_reader_detection_done"], value == "true")
+                self.assertTrue(tui["status_line"])
+                self.target.write_text(desired, encoding="utf-8")
+                self.assertEqual(sync.build_synced_config(SOURCE, self.target), desired)
 
     def test_default_profile_keeps_git_metadata_protected_and_overrides_complete(self) -> None:
         config = tomllib.loads(sync.build_synced_config(SOURCE, self.target))
