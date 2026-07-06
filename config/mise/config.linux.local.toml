@@ -1,2 +1,3 @@
 [tools]
-"cargo:jj-cli" = "latest"
+# Corp machines do not link this file, so their internal jj is never shadowed.
+"github:jj-vcs/jj" = "latest"
