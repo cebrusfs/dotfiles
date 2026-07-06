@@ -8,6 +8,22 @@ precedence. Plan limits and usage credits still apply. See [authentication
 precedence](https://code.claude.com/docs/en/authentication#authentication-precedence)
 and [plan usage](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan).
 
+## Expired login
+
+A local login check can pass while the API rejects an expired token.
+For an explicit expiry error from Codex, check the
+[active profile and refresh restrictions](../../../../../docs/agent-config.md#codex-permission-posture).
+If the sandbox blocked refresh, request native review for just the
+[Claude usage check](plan-limits.md#claude-code) in an empty trusted
+directory. Keep the task and its data out of the recovery command.
+Let Claude manage its credentials and lock. Never copy tokens, clear
+locks or grant its whole configuration directory.
+
+Require fresh usage data before retrying the worker in the original
+sandbox. Check for partial results first. If access still fails or the
+check returns no limits, use the [fallback route](../SKILL.md#routes).
+Request interactive sign-in only if Claude cannot renew its own session.
+
 ## Launch
 
 Set `model` and `effort` from [Model selection](../SKILL.md#model-selection).

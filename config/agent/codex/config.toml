@@ -66,8 +66,9 @@ allow_local_binding = true
 "static.crates.io" = "allow"
 "sh.rustup.rs" = "allow"
 "static.rust-lang.org" = "allow"
-# Claude Code plan checks and delegated work. Keep OAuth hosts separate.
+# Claude Code API and OAuth hosts. The refresh lock stays outside this profile.
 "api.anthropic.com" = "allow"
+"platform.claude.com" = "allow"
 
 # Profile domain rules require the sandboxed-command network proxy.
 [features.network_proxy]

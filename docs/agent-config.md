@@ -413,16 +413,24 @@ workspace, grant only its verified metadata directories per session with
 
 The [daily profile](../config/agent/codex/config.toml) extends `:workspace`
 with the listed cache and install directories and the Git metadata grant
-above. It allows GitHub and package distribution hosts for downloads and
-`api.anthropic.com` for Claude Code plan checks and delegation. Every
-sandboxed command in this profile can reach that host. The grant does not
-cover [OAuth refresh](https://code.claude.com/docs/en/network-config#network-access-requirements)
-or give Claude write access to its session store. Loopback
-listeners and the listed loopback destinations are permitted for local tests
-and development servers. Enabling `allow_local_binding` also removes the
-proxy's local/private-address guard for otherwise allowlisted hosts; the
-outbound domain allowlist remains active. Other destinations, SSH-agent/Docker
-sockets, and additional write locations still require native approval.
+above. It allows GitHub and package distribution hosts for downloads,
+`api.anthropic.com` for Claude Code requests and `platform.claude.com` for
+[OAuth refresh](https://code.claude.com/docs/en/network-config#network-access-requirements).
+Every sandboxed command in this profile can reach both hosts.
+
+Claude Code also creates and removes `~/.claude/.oauth_refresh.lock` during
+refresh. Keep it out of the writable roots. On macOS,
+[Codex protects each writable directory root from removal](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/sandboxing/src/seatbelt.rs#L460-L465).
+Granting just the lock directory can leave a stale lock. Keep the parent
+directory read-only and use the [Claude worker recovery procedure](../config/agent/skills/agent-delegate/references/claude-cli.md#expired-login)
+if refresh fails.
+
+Loopback listeners and the listed loopback destinations are permitted for
+local tests and development servers. Enabling `allow_local_binding` also
+removes the proxy's local/private-address guard for otherwise allowlisted
+hosts. The outbound domain allowlist remains active. Other destinations,
+SSH-agent/Docker sockets, and additional write locations still require
+native approval.
 Explicit credential read denies and child-environment filters reduce
 the login material available to sandboxed commands. The agent client retains
 its own login, and the existing GitHub CLI inspection exception retains its

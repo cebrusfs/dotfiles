@@ -169,7 +169,7 @@ class ConfigSyncTests(unittest.TestCase):
 
         self.assertEqual(list(writes(profile["filesystem"])), [(":workspace_roots", ".git")])
 
-    def test_daily_profile_replaces_the_previous_default_without_broadening_login_access(self) -> None:
+    def test_daily_profile_replaces_legacy_grants_and_scopes_claude_refresh(self) -> None:
         self.target.write_text(
             'default_permissions = "workspace-tool-caches"\n'
             '[permissions.workspace-tool-caches]\nextends = ":workspace"\n'
@@ -188,7 +188,14 @@ class ConfigSyncTests(unittest.TestCase):
         self.assertTrue(config["features"]["network_proxy"]["enabled"])
         domains = profile["network"]["domains"]
         self.assertEqual(domains["api.anthropic.com"], "allow")
-        self.assertNotIn("*.anthropic.com", domains)
+        self.assertEqual(domains["platform.claude.com"], "allow")
+        for domain in ("anthropic.com", "claude.com"):
+            self.assertNotIn(f"*.{domain}", domains)
+            self.assertNotIn(f"**.{domain}", domains)
+        # A macOS writable root cannot be removed when Claude releases the lock.
+        roots = profile["workspace_roots"]
+        self.assertNotIn("~/.claude", roots)
+        self.assertNotIn("~/.claude/.oauth_refresh.lock", roots)
         self.assertNotIn("retired.example", domains)
         for path in ("~/.codex/auth.json", "~/.claude/.credentials.json"):
             self.assertEqual(profile["filesystem"][path], "deny")
