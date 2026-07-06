@@ -1,43 +1,33 @@
 #!/usr/bin/env bash
-# Claude WorktreeCreate hook: create an isolated jj workspace and print its path.
-# Workspaces live under ~/.claude/worktrees (the official non-git hook pattern),
-# not inside the repo, so tree-walking tools never scan checkout copies.
-
+# Claude WorktreeCreate hook. Only hand an untouched workspace to automatic cleanup.
 set -euo pipefail
 
-payload=$(cat)
-cwd=$(printf '%s' "$payload" | jq -r '.cwd')
-name=$(printf '%s' "$payload" | jq -r '.name')
+payload=$(jq -ces 'select(length == 1) | .[0]')
+cwd=$(jq -er '.cwd | strings | select(startswith("/") and (test("[[:cntrl:]]") | not))' <<<"$payload")
+name=$(jq -er '.name | strings | select(test("\\A[a-zA-Z0-9_-]+\\z"))' <<<"$payload")
 
-if [ -z "$cwd" ] || [ "$cwd" = "null" ] || [ -z "$name" ] || [ "$name" = "null" ]; then
-    echo "missing cwd or workspace name" >&2
+cd "$cwd"
+home=$(cd -P "$HOME" && pwd)
+root="$home/.claude/worktrees"
+if [ -L "$home/.claude" ] || [ -L "$root" ]; then
+    echo "Refusing a symlinked Claude workspace root" >&2
+    exit 1
+fi
+mkdir -p "$root"
+# A delayed removal for a reused name must never target the new checkout.
+ws=$(mktemp -d "$root/$(basename "$cwd")-$name-XXXXXXXX")
+if ! jj workspace add --name="$name" "$ws" >&2; then
+    rmdir "$ws" 2>/dev/null || true
     exit 1
 fi
 
-case "$name" in
-*/* | "." | "..")
-    echo "invalid workspace name: $name" >&2
-    exit 1
-    ;;
-esac
-
-hash_stdin() {
-    if command -v shasum >/dev/null 2>&1; then
-        shasum | awk '{print $1}'
-    elif command -v sha256sum >/dev/null 2>&1; then
-        sha256sum | awk '{print $1}'
-    else
-        cksum | awk '{print $1}'
-    fi
-}
-
-# Same repo basename can exist at different paths; a cwd hash keeps each
-# working directory's worktrees in its own namespace.
-repo_base=$(basename "$cwd")
-cwd_hash=$(printf '%s' "$cwd" | hash_stdin | cut -c1-8)
-worktree_path="${HOME}/.claude/worktrees/${repo_base}-${cwd_hash}-${name}"
-
-mkdir -p "$(dirname "$worktree_path")"
-cd "$cwd"
-jj workspace add --name "$name" "$worktree_path" >&2
-printf '%s\n' "$worktree_path"
+# Record the initial revision before the worker can edit. Keep the receipt
+# in jj metadata so it cannot become a tracked project file.
+cd -P "$ws"
+initial=$(jj --ignore-working-copy log -r @ --no-graph -T commit_id)
+if [ -f .git ] && [ ! -L .git ]; then
+    cp .git .jj/claude-gitfile
+fi
+jq -n --arg name "$name" --arg path "$PWD" --arg initial "$initial" \
+    '{name: $name, path: $path, initial: $initial}' >.jj/claude-worktree.json
+printf '%s\n' "$PWD"

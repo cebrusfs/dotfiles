@@ -1,53 +1,78 @@
-# Writable Worker Isolation — jj Recipes
+# jj workspaces for writable workers
 
-Concurrent writable workers never share a working copy. That rule is
-VCS-agnostic and belongs to the active delegation guidance; this file is only
-the jj recipe for obeying it. In another VCS, use that VCS's own worktree mechanism,
-and if there is none, run the lanes one at a time rather than sharing. See the
-[jj skill](../SKILL.md) for the worker-race warning.
+Use [agent-delegate](../../agent-delegate/SKILL.md) for authorization, worker
+selection and isolation. The lead owns workspace operations.
 
-## Claude lead
+## Select and verify the base
 
-Prefer a runtime worker with `isolation: "worktree"`. The configured
-WorktreeCreate/WorktreeRemove hooks create a jj workspace under
-`~/.claude/worktrees/<repo>-<cwd-hash>-<name>` (verified 2026-07-08).
-
-`claude -p --worktree` also creates a home-based jj workspace without colocated
-`.git`, but may leave it behind (verified 2026-07-09). Check `jj workspace list`;
-cleanup requires `jj workspace forget <name>` plus directory removal. Claude's
-ExitWorktree needs `discard_changes: true` because its git check cannot verify a
-jj workspace. A Codex worker inside it needs `--skip-git-repo-check`.
-
-## Codex CLI worker
-
-Create a jj workspace explicitly; do not assume a generic worktree is one.
-Flags come from the active delegation guidance's Codex recipe, or
-`codex exec --help`.
+Choose a single revision (`target`) with the required changes and no
+unrelated private work. For example, use the relevant unpushed topic if
+the worker needs it, or `trunk()` for an independent upstream task.
+Inspect the history before choosing `@-`. Keep the base stable until
+integration. Resolve it in the lead checkout and include the full ID in
+the brief.
 
 ```bash
-name=<name>                       # no slashes, no dots, no spaces
-case "$name" in *[!A-Za-z0-9_-]*) echo "bad workspace name"; exit 1;; esac
-ws="$HOME/.claude/worktrees/<repo>-$name"
-
-jj workspace add --name "$name" "$ws"
-codex exec -C "$ws" --skip-git-repo-check "<prompt>"
+base=$(jj log -r "${target:?select a revision}" --no-graph -T 'commit_id ++ "\n"') || exit 1
+case "$base" in '' | *[!0-9a-f]*) exit 1;; esac
 ```
 
-Teardown deletes a directory, so prove the target before removing it. Never
-`rm -rf` a path built from unchecked placeholders:
+Claude's native [WorktreeCreate](https://code.claude.com/docs/en/hooks#worktreecreate-input)
+receives a name and no revision. The [jj default](https://docs.jj-vcs.dev/latest/cli-reference/#jj-workspace-add)
+selects the closest immutable ancestors and can omit all unpushed work.
+Use `isolation: "worktree"` only if the configured revset resolves to the
+chosen ID. Otherwise create the workspace explicitly.
 
 ```bash
-ws=$(cd "$ws" && pwd -P) || exit 1                       # canonical, exists
-case "$ws" in "$HOME/.claude/worktrees/"?*) ;; *) exit 1;; esac  # inside the root
-[ -e "$ws/.jj" ] || exit 1                               # really a workspace
-jj -R "$ws" st                                           # LOOK: unintegrated work?
-
-jj workspace forget "$name" && rm -rf "$ws"
+revset=$(jj config get revsets.workspace-add) || exit 1
+native=$(jj log -r "$revset" --no-graph -T 'commit_id ++ "\n"') || exit 1
+[ "$native" = "${base:?}" ] || exit 1
 ```
 
-The `jj st` is not decoration. A worker's last commit may be sitting in that
-workspace's `@`; deleting it discards work that was never rebased into the
-stack. Integrate first, then tear down.
+For native isolation, have the worker compare
+`jj --ignore-working-copy log -r '@-' --no-graph -T commit_id` with the
+brief before editing. Stop on a mismatch or failed check.
 
-Claude's WorktreeRemove hook forgets the workspace and deletes its directory,
-and keeps the directory when `jj workspace forget` fails.
+## Explicit workspace
+
+Set `name` to a unique workspace name and `ws` to a new path under
+`~/.claude/worktrees/`. Run from the lead checkout.
+
+```bash
+case "${name:?set a workspace name}" in *[!A-Za-z0-9_-]*) exit 1;; esac
+case "${ws:?choose a path}" in "$HOME/.claude/worktrees/"?*) ;; *) exit 1;; esac
+jj workspace add -r "${base:?select a commit ID}" --name "$name" "$ws" || exit 1
+```
+
+Check the name, path and parent before dispatch. For a hook-created
+workspace, check the returned name and path before integration.
+
+```bash
+ws=$(cd "$ws" && pwd -P) || exit 1
+case "$ws" in "$HOME/.claude/worktrees/"?*) ;; *) exit 1;; esac
+[ -e "$ws/.jj" ] || exit 1
+[ "$(jj workspace root --name "${name:?}")" = "$ws" ] || exit 1
+[ "$(jj -R "$ws" workspace root)" = "$ws" ] || exit 1
+[ "$(jj -R "$ws" log -r '@-' --no-graph -T 'commit_id')" = "${base:?}" ] || exit 1
+```
+
+For a Codex CLI worker use the [launch recipe](../../agent-delegate/references/codex-cli.md)
+with `repo=$ws`. Check for a colocated `.git` in the new checkout.
+
+## Integration and cleanup
+
+Wait for the worker and any other writers to stop. Claude Code
+[keeps hook-created worktrees](https://code.claude.com/docs/en/hooks#worktreeremove)
+after subagent and workflow runs. When a removal event does fire, the
+[hook](../../../hooks/jj-workspace-remove.sh) requires a matching creation
+record, the original empty revision and a matching file inventory. Review
+retained, legacy and manually created workspaces in the lead checkout.
+
+Recheck the name and path as above. Inspect the worker's commits since the
+chosen base, `jj -R "$ws" st`, its diff and the files on disk. An empty tip
+can follow a new commit. Integrate and verify the result, and preserve any
+untracked or ignored files separately. The jj snapshot can omit them.
+
+Only with removal authorized and the registration still matching, run
+`jj workspace remove -- "$name"` from the lead checkout. Stop on any failure
+or uncertainty. Never fall back to recursive deletion.
