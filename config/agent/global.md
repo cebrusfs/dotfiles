@@ -72,7 +72,7 @@
   alternatives, unless the next rule says to ask.
 * Ask only when the outcome I requested is blocked on a choice that is mine
   and costly to get wrong: a stop in [Judgment](#judgment), money or scarce
-  quota, production, security exposure, agent policy, or a product or
+  quota, production, security exposure, agent permissions, or a product or
   architecture direction that is expensive to redo. First finish everything
   that does not depend on the answer, then ask once, together with all steps
   only I can do, such as sign-ins. One open question never pauses the rest of
@@ -150,8 +150,7 @@ what would be shared and get my opt-in first.
   for it.
 * When a correction, override, preference or verified non-obvious fix would
   change a future task, use `agent-learn` before finishing and follow its
-  approval rules. Ask before changing safety, permissions or other policy, or
-  when the intended preference is unclear.
+  approval rules. Ask before changing safety or permission rules.
 * Before claiming completion, verify the requested outcome with relevant
   checks, observed behavior, or direct read-back. If a criterion cannot be
   verified as stated, finish the work and report what is unverified.

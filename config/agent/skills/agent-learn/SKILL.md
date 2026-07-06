@@ -17,7 +17,8 @@ allowed-tools:
 - Fix the current result first. Skip one-offs and transient failures. If
   existing guidance already covers the case, apply it and only revise
   wording that was misleading.
-- Persist the scope the user stated; offer any generalization as a proposal.
+- Persist the scope the user stated; mention a wider generalization in the
+  report instead of applying it.
 - Replace stale text in place; no diaries or lessons lists. English, ~80
   columns, `~/…` or `<repo>/…` placeholders, volatile facts dated with their
   evidence (`verified 2026-10-08 with codex-cli 0.161.0 --help`), no private
@@ -31,24 +32,24 @@ allowed-tools:
 
 ## Authority
 
-The most restrictive matching tier wins. A preference says how to do something
-already allowed; policy changes what is allowed, required, or always loaded.
+The most restrictive matching tier wins.
 
-- **Apply** narrow preference corrections as expressed, including
-  [reusable delegation feedback](#delegation-feedback). Fix verified factual
-  errors (paths, flags, selectors, versions) and clarify wording without
-  changing its meaning.
-- **Propose first** for model routing changes beyond the worker preferences
-  below. Also propose changes to safety, permissions, sandboxing, approvals,
-  thresholds or ceilings, new policy, restructuring of always-loaded
-  guidance and changes with unclear scope. Apply independent permitted
-  edits, then propose the rest once as one unapplied diff.
-- **Never** turn one-offs into policy, save secrets or private, corp or
+- **Apply** changes to shared guidance and skills as a local commit, then
+  report what changed and why. This covers preferences,
+  [delegation feedback](#delegation-feedback), new working rules, model
+  routing, restructuring and factual fixes. When the scope is unclear, take
+  the narrowest reading and say so.
+- **Propose first** for anything that changes what an agent may do without
+  the user: safety, permissions, sandboxing, approvals, pushing or other
+  outward actions, spending or quota limits, enforcement hooks, size
+  ceilings and this section. Apply independent permitted edits, then
+  propose the rest once as one unapplied diff.
+- **Never** turn one-offs into rules, save secrets or private, corp or
   personal details, or bypass a repository's checks or VCS protections.
 
-An approval given in this task for a shown diff or stated scope covers that
-scope. The instruction that prompted the lesson is not that approval, even
-when it asks for the guidance to change.
+For the propose-first tier, an approval given in this task for a shown diff
+or stated scope covers that scope. The instruction that prompted the lesson
+is not that approval, even when it asks for the guidance to change.
 
 ## Delegation feedback
 
@@ -59,8 +60,7 @@ the tradeoff and how it changes the split, ownership or verification.
 
 Save a model preference only when the user makes its recurring scope clear.
 Keep alternatives available under [Routes](../agent-delegate/SKILL.md#routes).
-Switching models to use today's spare quota is a one-off. A standing
-requirement to use or exclude a model changes policy and needs approval.
+Switching models to use today's spare quota is a one-off.
 
 ## Routing
 
@@ -116,4 +116,4 @@ captured candidates, then check what hosts do not: a fact with two owners,
 always-loaded text a skill or hook should own, descriptions that no longer
 state when to trigger (Codex trims the skills list to a context share), and
 ceiling headroom. Lessons about learning itself follow the same rules with
-this file as the owner; changes to Authority are policy.
+this file as the owner; changes to Authority are propose-first.
