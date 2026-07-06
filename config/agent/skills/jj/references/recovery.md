@@ -10,8 +10,7 @@
   `jj --at-op=@ --ignore-working-copy op log -n 5` first, confirm the operation
   is yours, and report its id. Deeper rollbacks (`jj op restore <id>`) need the
   user's explicit instruction naming the target; `jj op abandon` and
-  `jj util gc` are never run by agents. `undo`, `abandon`, and `restore` are
-  not pre-approved in `allowed-tools`. Follow the active user and repository
+  `jj util gc` are never run by agents. Follow the active user and repository
   rules for authorization.
 
 ## Bad review-fix distribution
