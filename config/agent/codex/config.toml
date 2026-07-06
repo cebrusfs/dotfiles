@@ -53,6 +53,7 @@ allow_local_binding = true
 "localhost" = "allow"
 "127.0.0.1" = "allow"
 "::1" = "allow"
+"**.cerberus.fish" = "allow"
 "github.com" = "allow"
 "*.github.com" = "allow"
 "*.githubusercontent.com" = "allow"

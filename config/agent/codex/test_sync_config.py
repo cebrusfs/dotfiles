@@ -187,6 +187,8 @@ class ConfigSyncTests(unittest.TestCase):
         self.assertTrue(profile["network"]["enabled"])
         self.assertTrue(config["features"]["network_proxy"]["enabled"])
         domains = profile["network"]["domains"]
+        self.assertEqual(domains["**.cerberus.fish"], "allow")
+        self.assertNotIn("*", domains)
         for host in (
             "api.anthropic.com",
             "platform.claude.com",
