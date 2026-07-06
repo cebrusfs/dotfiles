@@ -408,7 +408,7 @@ Verified 2026-12-19 on macOS with `agy 1.6.0`:
   literal `read_file(<HOME>/...)` denies for the shared credential paths
   (`~/.ssh`, `~/.aws`, `~/.oci`, `~/.kube`, `~/.codex/auth.json`,
   `~/.claude/.credentials.json`, `~/.cargo/credentials.toml`, `~/.netrc`,
-  `~/.npmrc`); denying `read_file` implicitly denies `write_file` and covers
+  `~/.npmrc`, `~/.docker/config.json`); denying `read_file` implicitly denies `write_file` and covers
   both file tools and sandboxed commands (including `~/.cargo/credentials.toml`
   inside the mounted `~/.cargo` directory). Keeping native
   `command(jj op abandon)` and `command(jj util gc)` denies adds fail-closed
@@ -545,26 +545,6 @@ Switching named profiles in a running chat can
 or leave `approval_policy = "never"` after Full access. Check the effective
 settings on the next turn. Verified on 2026-12-21 with the desktop runtime
 0.179.0-alpha.5.1 and CLI 0.179.0.
-
-### Recover an existing thread after a profile rename
-
-If the picker lists `my-default` but the selection reverts, a loaded thread
-can still have the old profile list. Even an [explicit resume can rejoin the
-loaded thread](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/app-server/src/request_processors/thread_processor.rs#L4966-L5021)
-without applying the change. Let active work finish, fully quit the client
-and reopen the thread. Select the profile again.
-
-If the [saved name no longer exists](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/app-server/tests/suite/v2/thread_resume.rs#L2179-L2237),
-explicitly resume the unloaded daily thread with
-`codex -c 'default_permissions="my-default"' resume <thread-id>`.
-Keep restricted workers and other intentional selections intact. Avoid
-text replacement in session logs, where the same name can occur in messages.
-
-Verified on 2026-12-14 with isolated App Server threads on 0.177.3 and
-0.177.4. After renaming `workspace-tool-caches`, a loaded thread rejected
-the new name with `-32600`. A cold `thread/resume` with
-`permissions: "my-default"` succeeded and the next cold resume retained
-that selection without an override.
 
 ## Codex Permission Posture
 

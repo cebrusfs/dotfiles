@@ -10,6 +10,7 @@
       "read_file(<HOME>/.cargo/credentials.toml)",
       "read_file(<HOME>/.netrc)",
       "read_file(<HOME>/.npmrc)",
+      "read_file(<HOME>/.docker/config.json)",
       "command(jj op abandon)",
       "command(jj util gc)"
     ]

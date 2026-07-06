@@ -69,14 +69,10 @@
 * Finish requested repository changes with relevant checks and
   [topic commits](#version-control), one per independent fix. Respect
   read-only, exploratory and no-commit requests.
-* For standard project verification, use the task runner documented by the
-  repository; use underlying `uv` or `bun` commands only for focused checks
-  that the repository explicitly documents or its runner does not expose, and
-  return to the canonical runner for final verification. Run repository checks
-  only for repository changes intended to be committed. Scratch files and
-  temporary probe scripts need only execute successfully for their immediate
-  purpose; do not run repository formatters, linters, type checkers, or full
-  test suites on them unless explicitly requested.
+* Run verification through the repository's documented task runner; use raw
+  `uv` or `bun` only for focused checks it omits, then finish with the
+  canonical runner. Run repo checks only on changes meant to be committed,
+  not on scratch or probe scripts unless requested.
 
 ## Artifacts & State
 
@@ -107,11 +103,10 @@ likely to touch several files, need broad reading, or run long, read
 Also read it before choosing or dispatching any worker. Native subagents
 can use the current session's quota without asking.
 
-Skip routine session scans. Coordinate directly with known owners. If
-concrete signs of overlapping edits or a shared dependency warrant
-coordination and the owner is unknown, check recent session metadata
-once. Read only the relevant excerpt of a likely match if needed.
-If discovery is unavailable or inconclusive, continue nonconflicting work.
+Skip routine session scans and coordinate directly with known owners.
+Check recent session metadata once only on concrete signs of overlap
+with an unknown owner, reading only the needed excerpt; otherwise
+continue nonconflicting work.
 
 Use authorized channels. Bundle scope, ownership and needed evidence in
 one message when possible. Agree on who edits what before overlapping
