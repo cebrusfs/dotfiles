@@ -79,6 +79,10 @@ ignore_default_excludes = false
 "*PASSWORD*" = "exclude"
 "*PASSWD*" = "exclude"
 "SSH_AUTH_SOCK" = "exclude"
+# The default *KEY* filter drops GIT_CONFIG_KEY_n. Drop the rest of the
+# indexed overrides so Git and jj never receive an incomplete configuration.
+"GIT_CONFIG_COUNT" = "exclude"
+"GIT_CONFIG_VALUE_*" = "exclude"
 
 [tui]
 status_line = [

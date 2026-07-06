@@ -125,6 +125,19 @@ class ConfigSyncTests(unittest.TestCase):
         for key in ("model", "model_reasoning_effort", "plan_mode_reasoning_effort"):
             self.assertNotIn(key, config)
 
+    def test_default_profile_keeps_git_metadata_protected_and_overrides_complete(self) -> None:
+        config = tomllib.loads(sync.build_synced_config(SOURCE, self.target))
+        profile = config["permissions"][config["default_permissions"]]
+        roots = profile["filesystem"][":workspace_roots"]
+        self.assertEqual(roots[".git"], "write")
+        self.assertEqual(roots[".git/hooks"], "read")
+        self.assertEqual(roots[".git/config"], "read")
+
+        policy = config["shell_environment_policy"]
+        self.assertFalse(policy["ignore_default_excludes"])
+        self.assertEqual(policy["filters"]["GIT_CONFIG_COUNT"], "exclude")
+        self.assertEqual(policy["filters"]["GIT_CONFIG_VALUE_*"], "exclude")
+
     def test_section_comments_are_not_duplicated(self) -> None:
         source_lines = SOURCE.read_text(encoding="utf-8").splitlines()
         desired_lines = sync.build_synced_config(SOURCE, self.target).splitlines()

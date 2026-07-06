@@ -364,6 +364,14 @@ the login material available to sandboxed commands. The agent client retains
 its own login, and the existing GitHub CLI inspection exception retains its
 normal authenticated workflow.
 
+Codex Desktop injects indexed Git overrides for its Sites helper. The
+[default environment filters](https://github.com/openai/codex/issues/56955)
+drop the keys but leave the count and values, which breaks Git and jj
+even for local reads. The template drops the remaining parts too. Tool
+shells therefore do not inherit indexed Git overrides, including the
+Sites helper. Keep the default secret filters enabled. Revisit this
+workaround when Codex handles the group together.
+
 Access beyond this profile follows `on-request` approval with the native
 `auto_review` reviewer. Full command escalation can run outside the sandbox;
 it is broader than a narrow permission grant. Do not add a broad runner allow
