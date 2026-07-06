@@ -12,7 +12,7 @@ machine.
    `Brewfile.min` on macOS, or batched `apt`/`dnf` on Linux.
 3. **Dev Tools & Binaries** — bootstrap `mise`, install languages and CLI tools
    (Rust, Node.js, Bun, Ruby, uv, rg, fd, fzf, delta), and sync stable Codex
-   and Claude Desktop defaults; see
+   and Antigravity CLI defaults; see
    [Agent Config](agent-config.md#codex-config-template).
 4. **Editor Plugins** — Vim plugins install via `PlugUpdate`. Neovim installs
    missing `vim.pack` plugins at the tracked lock-file revisions

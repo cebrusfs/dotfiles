@@ -57,7 +57,6 @@ function main() {
     update_self
     update_submodule
     apply_codex_config
-    apply_claude_desktop_config
     apply_antigravity_settings
 
     # Remove fzf configs
@@ -69,7 +68,6 @@ function main() {
 
     update_dev_tools
     apply_codex_config
-    apply_claude_desktop_config
     apply_antigravity_settings
 
     # shellcheck disable=SC2119
