@@ -31,16 +31,15 @@ allowed-tools:
 
 ## Body Files
 
-- Default to `--body-file <file>` for issue, PR, review, and comment body text.
-- `--body` is allowed only for short, single-line, plain literal text with no special characters; the same limit applies to `-b`, though `--body` is clearer.
-- Plain literal text means letters, numbers, spaces, and simple punctuation such as `. , : ; ! ? - _ /`. If it needs quotes inside the body, Markdown, links, bullets, code, shell metacharacters, variables, backticks, backslashes, command substitution, or newlines, use `--body-file`.
-- Never pass body text through shell heredocs, command substitution, `printf`, `echo`, or `cat` inside a `gh` command argument; write a local body file and pass `--body-file <file>` instead.
-- Prefer `--body-file` whenever the content is generated, multi-line, user-provided, or even slightly ambiguous.
-- This applies to all text-bearing writes, including `gh issue create/edit/comment`, `gh pr create/edit/comment`, and `gh pr review`.
-
-Create the body file with the normal file-writing tool available in the agent
-environment, then pass that path to `gh`. Keep generated body files local
-unless the user explicitly asks to commit them.
+Every text-bearing write (`gh issue create/edit/comment`,
+`gh pr create/edit/comment`, `gh pr review`) takes its body from
+`--body-file <file>`, written with the agent's file-writing tool and kept
+local unless the user asks to commit it. Inline `--body` / `-b` is only for
+one short line of letters, digits, spaces, and `. , : ; ! ? - _ /`; anything
+else (quotes, Markdown, links, code, `$`, backticks, backslashes, other shell
+metacharacters, or newlines) goes in a file, because the shell interprets it
+inside an argument. Never build the body inside the `gh` argument with a
+heredoc, command substitution, `printf`, `echo`, or `cat`.
 
 ```bash
 gh issue comment 123 --body-file <comment.md>
