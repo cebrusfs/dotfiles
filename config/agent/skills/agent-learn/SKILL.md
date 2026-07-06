@@ -19,6 +19,8 @@ allowed-tools:
   wording that was misleading.
 - Persist the scope the user stated; mention a wider generalization in the
   report instead of applying it.
+- State the principle in as few exact words as keep its conditions. Sharpen an
+  existing rule before adding one, and do not list cases the principle covers.
 - Replace stale text in place; no diaries or lessons lists. English, ~80
   columns, `~/…` or `<repo>/…` placeholders, volatile facts dated with their
   evidence (`verified 2026-10-08 with codex-cli 0.161.0 --help`), no private
