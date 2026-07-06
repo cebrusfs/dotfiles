@@ -87,9 +87,10 @@ tree or commit.
 
 ## Delegation
 
-As lead, proactively delegate when it improves throughput, quality, or use of
-my subscriptions. Native subagents can use the current session's quota without
-asking. Use both Claude and Codex where helpful. My Codex quota is larger.
+The session I choose leads until I explicitly hand off. Delegate when it
+improves throughput, quality, or use of my subscriptions. Native subagents
+can use the current session's quota without asking. Use both Claude and
+Codex where helpful.
 
 In my personal repositories, Claude and Codex may send each other the context
 needed for read-only work or bounded edits without asking. For other

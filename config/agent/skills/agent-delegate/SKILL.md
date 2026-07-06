@@ -24,16 +24,15 @@ inherited conversation history or the lead's answer.
 
 ## Routes
 
-- For host-specific tools or context, delegate to a native subagent that
-  has access. Antigravity's native route remains unverified.
-- For portable work, use current usage and reset signals to favor the
-  provider with spare capacity. When usage is unknown, favor the larger
-  subscription for bulk work and the other provider for a fresh perspective.
-  Never spend extra just to equalize usage.
-- To switch providers, Claude uses the [Codex CLI](references/codex-cli.md)
-  and Codex uses the [Claude CLI](references/claude-cli.md). Check the
-  login method first. If a route needs separate billing or is unavailable,
-  use another authorized route or work inline.
+- Prefer native workers for host-specific tools or shared context.
+  Antigravity's native route remains unverified.
+- For portable tasks, weigh capability and handoff cost against current
+  capacity and reset times. Reserve capacity for integration. If usage is
+  unknown or stale, choose by task fit. Never spend extra to equalize usage.
+- For an authorized external worker, follow the target's
+  [Codex CLI](references/codex-cli.md) or [Claude CLI](references/claude-cli.md)
+  recipe. Check the login method first. If the route needs separate billing
+  or is unavailable, choose an authorized alternative or work inline.
 
 ## Model selection
 
