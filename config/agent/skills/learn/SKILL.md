@@ -76,8 +76,9 @@ behavior in the project guide or its own workflow skill.
 
 Edit through `$src` and run `mise run check` there; it includes the hook tests
 and the size ceilings (`mise.toml` holds the numbers: always-loaded text and
-skill descriptions are strict, skill bodies have a tripwire). Read the result
-back and validate a behavior change with a case proportional to its risk.
+skill descriptions are strict, skill bodies have a tripwire). Review the diff
+for the intended scope and a single owner for each rule. Validate a behavior
+change with a case proportional to its risk.
 Commit per that repository's `AGENTS.md` (`agent:` for cross-agent guidance,
 otherwise the file's component such as `jj:`) following the `jj` skill flow;
 preserve unrelated dirty files; do not push.
