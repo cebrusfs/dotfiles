@@ -42,11 +42,20 @@ from blind reviews.
   tools and context. Prefer native workers when shared history or host
   tools would be costly to replace. In Claude Code, consider a
   [workflow](https://code.claude.com/docs/en/workflows) for large batches.
-- For comparable routes, favor the subscription with more room for the
-  work. Check [plan limits](references/plan-limits.md) only when they
-  could change that choice. Consider short and long windows, resets,
-  work in flight and room for the lead to finish. Count workers against
-  the subscription they use, even when they run a different model.
+- Check [plan limits](references/plan-limits.md) for every authorized
+  subscription once when a substantial task starts and again when a long
+  one enters a new phase. Reuse recent readings. For each limit, compare
+  the share remaining with the share of time left before its reset.
+  Consider short windows, work in flight and room for the lead to finish.
+- Among routes whose model, tools and sandbox fit the task, favor the
+  subscription with the most room. When the lead's own plan is tight,
+  hand over whole outcomes, such as an implementation with focused tests,
+  a first diagnosis or bulk reading. Avoid packets that the lead must
+  prepare and merge one by one. The lead keeps scope, decisions and
+  acceptance. It checks diffs and test output and reads primary sources
+  where risk or acceptance requires it.
+- Count workers against the subscription they use, even when they run a
+  different model. Native workers share the lead's plan and cannot relieve it.
 - With similar capacity, favor the plan carrying less work, including
   the lead's own usage. If limits are unknown, rely on task fit and
   observed workload without assuming spare capacity. Never create work
