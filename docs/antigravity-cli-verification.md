@@ -1,31 +1,113 @@
 # Antigravity CLI runtime verification
 
-**Status: help-level checks only, 2026-11-16.** Verified with `agy --version`
-(`1.5.3`) and `agy --help` on the installed CLI:
+**Status: verified, 2026-12-19.** Checked with `agy --version` (`1.6.0`),
+`agy --help`, `agy models`, and live headless runs in isolated temporary
+workspaces on macOS.
 
-| Flag | Help-level behavior |
+## CLI flags (`agy 1.6.0`)
+
+| Flag | Observed behavior |
 |---|---|
-| `--print`, `-p`, `--prompt` | Run one prompt non-interactively and print the response; `-p` is the short alias and `--prompt` is an alias. |
-| `--model` | Select the model for this CLI session. |
-| `--effort` | Reasoning effort: `low`, `medium`, `high`, `xhigh`, `max`. |
+| `--print`, `-p`, `--prompt` | Run one prompt non-interactively and print the response. |
+| `--model` | Select the model for this CLI session (see `agy models`; e.g., `gemini-4-carbon-low`, `gemini-4-neon-high`, `claude-sonnet-5-5-medium`). |
+| `--effort` | Reasoning effort: `none`, `low`, `medium`, `high`, `xhigh`, `max`. |
 | `--output-format` | Print output: `text` (default), `json`, `stream-json`. |
-| `--input-format` | Print input: `text` (default), `stream-json`; the latter reads one NDJSON message per stdin line, runs a turn for each, and requires `--output-format stream-json`. |
-| `--json-schema` | Schema string or file path enforcing structured output; for `stream-json`, applies only to the final result. |
-| `--print-timeout` | Print-mode time limit; default `0s`, where `0` waits until the turn completes. |
-| `--continue`, `-c`, `--conversation` | `--continue` / `-c` continues the latest conversation; `--conversation` resumes one by ID. |
-| `--sandbox` | Run in a sandbox with terminal restrictions enabled. |
-| `--mode` | Session execution mode: `accept-edits`, `auto`, `plan`. |
+| `--input-format` | Print input: `text` (default), `stream-json` (one NDJSON turn per stdin line; requires `--output-format stream-json`). |
+| `--json-schema` | Schema string or file path enforcing structured output; adds parsed `structured_output` and `json_schema` fields to the `json` result (and final `result` event in `stream-json`). |
+| `--print-timeout` | Print-mode time limit; default `0s` (wait until completion). |
+| `--continue`, `-c`, `--conversation`, `-r`, `--resume` | `--continue` / `-c` continues the latest conversation; `--conversation` / `-r` / `--resume` resumes a specific ID. |
+| `--sandbox` | Enable OS terminal sandbox (Seatbelt on macOS, namespaces on Linux) for this session. |
+| `--mode` | Execution mode: `accept-edits`, `auto`, `plan`. |
+| `--settings` | Session-only JSON overrides (inline `{...}` or file path) merged over `settings.json` without writing to disk. |
+| `--disable-slash-commands` | Disable slash-command and skill expansion in print mode. |
+| `--add-dir` | Repeatable extra workspace directory. |
+| `--agent` | Select a custom agent for the session (`agy agents`). |
+| `--dangerously-skip-permissions` | Auto-approve all tool permission requests without prompting. |
 
-An Antigravity session still needs to verify these behaviors with a harmless
-temporary workspace:
+## Verified runtime behaviors
 
-1. Run a non-interactive worker and confirm its filesystem boundary, including
-   whether there is an enforced read-only mode and how unattended approvals work.
-2. Capture and inspect structured final output, including schema validation.
-3. Record a conversation ID and resume it; confirm the correct conversation
-   continues without losing its context or changing its permissions.
-4. Verify failure recovery and cleanup after interrupting a worker.
+### 1. Filesystem boundary, read-only enforcement, and unattended approvals
 
-Do not infer these behaviors from flag names. Update this document with
-observed results and remove this pending task only when all four are
-verified. Dispatch authorization and repository maintenance rules still apply.
+- **Sandbox boundary (`--mode auto --sandbox`)**: Sandboxed commands wrote
+  inside the temporary workspace (`echo ok > auto-ws.txt`, exit `0`) and were
+  blocked outside it (`touch ~/.agy-verify-should-not-exist` failed with
+  `Operation not permitted`, exit `1`). Sandboxed workspace commands ran
+  unattended without prompting.
+- **Unattended approvals (`request-review`)**: With
+  `--settings '{"agentMode":"","enableTerminalSandbox":true,"toolPermission":"request-review"}'`,
+  headless `-p` did not hang for a prompt. Instead, the command requiring
+  approval was auto-denied: exit `0`, `status: "SUCCESS"`, empty `response`,
+  `denied_actions: [{"action": "command", "display_name": "Bash"}]`, and a
+  stderr hint to add `permissions.allow` or pass
+  `--dangerously-skip-permissions`.
+- **`--mode plan` is not a tool-enforced read-only sandbox**: `--mode plan`
+  expands `/plan` (writing an implementation plan artifact and instructing the
+  model to defer workspace edits). When combined with
+  `--disable-slash-commands`, `agy` emits
+  `warning: --mode plan has no effect while slash command expansion is disabled.`
+  and allows `write_file` immediately.
+- **Enforced read-only mode**: Use `--settings` with Antigravity permission
+  action names (`write_file(*)`, `command(*)`, and `mcp(*)` as needed):
+
+  ```bash
+  AGENT_DELEGATE_WORKER=1 agy -p "<prompt>" \
+      --model "<model>" \
+      --disable-slash-commands \
+      --settings '{"agentMode":"auto","enableTerminalSandbox":true,"permissions":{"deny":["write_file(*)","command(*)"]}}' \
+      --output-format json
+  ```
+
+  Observed: `read_file` succeeded while both `write_file` and `run_command`
+  were rejected by the permission engine
+  (`Permission denied for write_file(...)` / `Permission denied for command(...)`).
+  The shell action name is `command(*)`, not `run_command(*)`; denying
+  `run_command(*)` left shell commands allowed.
+
+### 2. Structured output and schema validation
+
+- `--output-format json` writes a single JSON object with `conversation_id`,
+  `status` (`"SUCCESS"` or `"ERROR"`), `response`, `duration_seconds`,
+  `num_turns`, `usage` (`input_tokens`, `output_tokens`, `thinking_tokens`,
+  `cache_read_tokens`, `total_tokens`), and optional `denied_actions`, `error`,
+  `finished_reason`.
+- With `--json-schema`, `agy` returns both the JSON-serialized text in
+  `response` and the schema-validated object in `structured_output` alongside
+  the echoed `json_schema`.
+- `--output-format stream-json` emits NDJSON objects keyed by `event`:
+  - `init`: includes `conversation_id`, `init.model`, `init.cwd`, `init.tools`,
+    and `init.permission_mode`.
+  - `step_update`: progress updates (`step_index`, `state`, `step_type`,
+    `text_delta`, `tool_name`, `tool_info`).
+  - `result`: final summary object matching the `--output-format json` shape.
+
+### 3. Conversation ID recording and resume
+
+- Passing `--conversation <conversation_id>` resumed the exact conversation:
+  `num_turns` incremented (`1 -> 2 -> 3`), `usage` and `duration_seconds`
+  reported cumulative totals, and turn-1 context was recalled accurately.
+- **Permissions do not persist across resumes**: `--settings` is session-only.
+  Resuming the same conversation with `--settings` kept `write_file(*)` denied;
+  resuming it without `--settings` (with `--mode auto --sandbox`) allowed
+  `write_file` to create a file in the workspace. Always repeat `--settings`,
+  `--mode`, `--sandbox`, `--model`, and `AGENT_DELEGATE_WORKER=1` on every
+  resume call.
+
+### 4. Interruption, recovery, and cleanup
+
+- **`--print-timeout`**: Exited with code `3`, emitted a `result` object with
+  `status: "ERROR"` and `finished_reason: "print_timeout"`, and logged
+  `AGY_ERROR: {"status":"DEADLINE_EXCEEDED","retryable":false,"reason":"print_timeout",...}`
+  to stderr. The timed-out conversation remained saved and resumed cleanly via
+  `--conversation <id>` (recalled pre-timeout context on turn 2 with exit `0`).
+- **`SIGINT` mid-turn**: Stopped in `~0.2s` with exit code `1`, emitted a
+  `result` event with `status: "ERROR"` and `finished_reason: "interrupted"`,
+  and left no orphaned child shell processes (`sleep 25` terminated cleanly).
+- **Cleanup**: Every headless run persists a conversation (~480–736 KB on
+  disk). Remove temporary or worker conversations explicitly by ID with:
+
+  ```bash
+  agy conversations clean --yes <conversation_id>...
+  ```
+
+  Note: `AGENT_DELEGATE_WORKER=1` suppresses the dotfiles Stop commit-nudge
+  hook for worker invocations.
