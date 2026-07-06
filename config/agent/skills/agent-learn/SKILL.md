@@ -21,6 +21,9 @@ allowed-tools:
   report instead of applying it.
 - State the principle in as few exact words as keep its conditions. Sharpen an
   existing rule before adding one, and do not list cases the principle covers.
+- Treat the case at hand as a symptom. A rule should still hold when prices,
+  quotas, models or tools change. Put today's facts in dated data or in a
+  tool that reads them.
 - Replace stale text in place; no diaries or lessons lists. English, ~80
   columns, `~/…` or `<repo>/…` placeholders, volatile facts dated with their
   evidence (`verified 2026-10-08 with codex-cli 0.161.0 --help`), no private
@@ -96,7 +99,9 @@ Edit through `$src` and run `mise run check` there; it includes the hook tests
 and the size ceilings (`mise.toml` holds the numbers: always-loaded text and
 skill descriptions are strict, skill bodies have a tripwire). Review the diff
 for the intended scope and a single owner for each rule. Validate a behavior
-change with a case proportional to its risk.
+change with a case proportional to its risk. Most wording needs no test. For a
+rule that guides judgment, let one model per host decide the same few cases,
+once. Where they differ, the wording is unclear or the choice is open.
 Commit per that repository's `AGENTS.md` (`agent:` for cross-agent guidance,
 otherwise the file's component such as `jj:`) following the `jj` skill flow;
 preserve unrelated dirty files; do not push.
