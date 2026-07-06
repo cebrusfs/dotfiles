@@ -30,6 +30,7 @@ cask "clip-studio-paint"    # painting
 
 # Agent
 cask "claude"
+cask "chatgpt"
 
 # IDE tools
 cask "visual-studio-code"
