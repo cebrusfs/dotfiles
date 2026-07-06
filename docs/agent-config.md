@@ -343,8 +343,8 @@ Verified 2026-12-19 on macOS with `agy 1.6.0`:
   on that directory).
 - **Credential denies in `auto` mode**: Since CLI v1.5.14, `auto` mode allows
   the `read_file` tool to read outside-workspace files without prompting. Add
-  literal `read_file(<HOME>/...)` denies for the 8 shared credential paths
-  (`~/.ssh`, `~/.aws`, `~/.kube`, `~/.codex/auth.json`,
+  literal `read_file(<HOME>/...)` denies for the shared credential paths
+  (`~/.ssh`, `~/.aws`, `~/.oci`, `~/.kube`, `~/.codex/auth.json`,
   `~/.claude/.credentials.json`, `~/.cargo/credentials.toml`, `~/.netrc`,
   `~/.npmrc`); denying `read_file` implicitly denies `write_file` and covers
   both file tools and sandboxed commands (including `~/.cargo/credentials.toml`
@@ -377,6 +377,7 @@ jq --arg home "$HOME" --arg repo "$PWD" '
   .permissions.deny |= uniq_union([
     "read_file(\($home)/.ssh)",
     "read_file(\($home)/.aws)",
+    "read_file(\($home)/.oci)",
     "read_file(\($home)/.kube)",
     "read_file(\($home)/.codex/auth.json)",
     "read_file(\($home)/.claude/.credentials.json)",
@@ -392,6 +393,8 @@ jq --arg home "$HOME" --arg repo "$PWD" '
     "read_file(\($repo)/config/mise)",
     "write_file(\($home)/.local/share/mise)",
     "write_file(\($home)/.local/state/mise/packslip)",
+    "write_file(\($home)/Library/Caches/org.swift.swiftpm/manifests)",
+    "read_url(cerberus.fish)",
     "read_url(github.com)",
     "read_url(githubusercontent.com)",
     "read_url(pypi.org)",
