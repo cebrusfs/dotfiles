@@ -8,6 +8,7 @@ IgnoreUnknown UseKeychain
 Host *
     AddKeysToAgent yes
     UseKeychain yes
+    KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com
 
 
 # Added by OrbStack: 'orb' SSH host for Linux machines
