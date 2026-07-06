@@ -1,9 +1,11 @@
 ---
 name: agent-delegate
 description: >-
-  For the lead when splitting or reassigning work and when choosing,
-  dispatching, checking, resuming or cancelling native or cross-provider
-  workers.
+  Use before starting substantive implementation, debugging, research or
+  review to check subscription headroom and decide whether to keep work
+  inline, hand off a whole outcome, or propose another lead. Also use when
+  splitting, reassigning, choosing, dispatching, checking, resuming or
+  cancelling native or cross-provider workers.
 allowed-tools:
   - Read(~/.claude/skills/dotfiles/skills/agent-delegate/**)
   - Read(~/**/config/agent/skills/agent-delegate/**)
@@ -55,7 +57,9 @@ Choose in this order:
    workers when shared history or host tools would be costly to replace.
 2. **Bucket and headroom.** Read the [limits](references/plan-limits.md)
    of fitting plans once when a substantial task starts and again when a
-   long one enters a new phase. Skip an exhausted plan until its reset.
+   long one enters a new phase. A fresh `plan-headroom` hook note counts as
+   a current reading; query only missing or stale plans. Skip an exhausted
+   plan until its reset.
    Headroom is the percentage of a weekly limit remaining minus the
    percentage of its window left. Treat each separately metered group
    (including `agy`'s Claude and GPT group) as its own plan. When using a
@@ -67,19 +71,24 @@ Choose in this order:
    windows can finish the task.
 3. **Hand-off.** When the lead's headroom is negative, or another fitting
    plan's is at least 20 points higher, hand off whole self-contained
-   outcomes by default: implementation with tests, diagnosis, research or
-   review; give each `agy` write launch one whole outcome including its
-   tests. If the remaining task also fits a brief, propose a fresh lead
-   on that plan. The lead keeps scope, decisions and acceptance, checking
-   diffs, test output and primary sources where risk requires it.
+   outcomes by default: treat even a single self-contained implementation,
+   debugging, research or review outcome (including workspace writes, not
+   only read-only reviews) as a default hand-off rather than keeping it
+   inline as "coupled". Give each `agy` write launch one whole outcome
+   including its tests. If the remaining task also fits a brief, propose a
+   fresh lead on that plan. The lead keeps scope, decisions and acceptance,
+   checking diffs, test output and primary sources where risk requires it.
 
-- Count workers against the plan they draw on. Native workers and parallel
-  or side sessions on the lead's plan cannot relieve it.
+- Count workers against the plan they draw on. Native workers, parallel or
+  side sessions, and same-plan session launchers (such as Claude
+  `start_session`) cannot relieve the lead's plan; do not spawn them for
+  independent work another plan with headroom can own.
 - For more than 10 worker calls, run at most 5 first, read usage again and
   project the full batch. Where per-task cost is unknown, run one first.
   Ask before one task uses over 15% of a weekly limit.
 - If limits are unknown or tied, rely on task fit and observed workload.
-  Never create work or spend extra to balance usage.
+  Treat limits as unknown only after a lookup fails or is blocked, not
+  when skipped. Never create work or spend extra to balance usage.
 - Verify subscription login before dispatching a CLI worker. Reuse
   recent evidence in the same session and launch environment until
   the account or environment changes or authentication fails. An auth
@@ -160,6 +169,9 @@ model-specific checks in
   work. On user cancellation, stop the affected jobs without retrying.
 - When the user changes the split, reconcile completed and in-flight work
   before transferring ownership. Reassign the remaining work.
+- Once implementation or diagnosis is delegated to a worker (or the user
+  assigns a supervisor split), keep follow-up diagnosis and edits on that
+  worker until the user changes the split.
 
 ## Verification
 

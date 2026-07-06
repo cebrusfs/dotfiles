@@ -1,8 +1,10 @@
 # Subscription capacity
 
-Reuse recent readings for the applicable model and task. Each plan has
-its own limits. Equal percentages can represent different amounts of work.
-A failed lookup says nothing about available capacity.
+Reuse recent readings for the applicable model and task. The shared
+`plan-headroom` hook caches these zero-turn lookups and injects a compact
+one-line note when fresh. Each plan has its own limits. Equal percentages
+can represent different amounts of work. A failed lookup says nothing
+about available capacity.
 
 ## Codex
 
@@ -36,13 +38,16 @@ cannot confirm recovery. Discard identifiers and raw replies.
 
 ## Claude Code
 
-Use `/usage`. For a headless check, verify [plan login](claude-cli.md)
-and run in an empty trusted directory with shell `pipefail` enabled.
+In Claude Desktop, call `mcp__ccd_session_mgmt__get_usage` directly to
+avoid Bash sandbox restrictions (verified 2026-12-23 in Claude Desktop).
+In the CLI, use `/usage`. For a headless check, verify
+[plan login](claude-cli.md) and run in an empty trusted directory with
+shell `pipefail` enabled.
 
 ```bash
 AGENT_DELEGATE_WORKER=1 DISABLE_TELEMETRY=1 claude -p '/usage' \
-    --no-session-persistence --tools '' --disallowedTools 'mcp__*' \
-    --strict-mcp-config --permission-mode dontAsk \
+    --safe-mode --no-session-persistence --tools '' \
+    --strict-mcp-config --no-chrome --permission-mode dontAsk \
     --output-format stream-json --verbose </dev/null |
     jq -ce 'select(.type == "assistant") |
         select(all(.message.content[]?.text? // "";
@@ -51,9 +56,14 @@ AGENT_DELEGATE_WORKER=1 DISABLE_TELEMETRY=1 claude -p '/usage' \
         map({kind, scope, percent, resets_at}) | select(length > 0)'
 ```
 
-Scope [`DISABLE_TELEMETRY`](https://code.claude.com/docs/en/env-vars) to
-this lookup. It avoids a blocked telemetry request under the Codex daily
-proxy and also disables feature-flag fetching.
+`--safe-mode` keeps claude.ai login while skipping `CLAUDE.md`, skills,
+hooks, MCP servers and plugins (verified 2026-12-24 with Claude Code
+2.1.357: `0.33s`, 0 turns, 0 tokens, 0 hooks). Scope
+[`DISABLE_TELEMETRY`](https://code.claude.com/docs/en/env-vars) to this
+lookup. It avoids a blocked telemetry request under the Codex daily proxy
+and also disables feature-flag fetching. Inside Claude Code's Bash
+sandbox, request `api.anthropic.com` in `allowed_domains` (verified
+2026-12-23).
 
 The [experimental report](https://code.claude.com/docs/en/agent-sdk/typescript#sdkusagereport)
 gives percent used and an optional ISO 8601 reset time. This built-in
@@ -68,17 +78,20 @@ the Codex daily profile (verified 2026-12-14).
 
 ## Antigravity
 
-Use [`agy usage --json`](https://antigravity.google/docs/cli/commands/usage/)
-or the CLI's `/usage`. In a successful JSON response, match the selected
-model to its group in `.command.data.groups[]`. Read each `.buckets[]`
-entry's `remaining_fraction` or `remaining_amount` and `reset_time`.
-Models in one group share capacity. Count a partner model run through
-`agy` against that group, even if another plan offers the same model.
+Use `AGY_CLI_DISABLE_AUTO_UPDATE=true agy --no-server usage --json 2>/dev/null`
+(or the CLI's `/usage`, see [docs](https://antigravity.google/docs/cli/commands/usage/)).
+Discarding stderr keeps sandbox log lines out of `jq`. In a successful JSON
+response, match the selected model to its group in `.command.data.groups[]`.
+Read each `.buckets[]` entry's `remaining_fraction` or `remaining_amount`
+and `reset_time`. Models in one group share capacity. Count a partner model
+run through `agy` against that group, even if another plan offers the same
+model.
 
 Missing amounts are unknown. A login alone cannot distinguish included
 quota from [separate billing](https://antigravity.google/docs/plans/).
 The usage command is unavailable with a Gemini API key. Check the
 [worker's billing route](antigravity-cli.md#before-launch) before dispatch.
 
-Verified 2026-12-19 with `agy 1.6.1`. The live `agy usage --json` response
-reported five-hour and weekly fractions with zero model turns.
+Verified 2026-12-24 with `agy 1.6.3`: `agy --no-server usage --json`
+reported five-hour and weekly fractions in `3.37s` with zero model turns,
+zero tokens and `agy server status` still `inactive`.
