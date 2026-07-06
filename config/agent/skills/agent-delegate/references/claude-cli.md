@@ -7,6 +7,8 @@ precedence. Plan limits and usage credits still apply. See [authentication
 precedence](https://code.claude.com/docs/en/authentication#authentication-precedence)
 and [plan usage](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan).
 
+## Launch
+
 Set `model` from [Model selection](../SKILL.md#model-selection). Put the
 [worker brief](../SKILL.md#handoff) in `$dir/brief.md`. For a self-contained
 batch or blind review, include all inputs in the brief and set `workdir`
@@ -64,6 +66,6 @@ returned `.session_id`. Avoid `--continue`. Keep `workdir`, the model,
 restrictions and `AGENT_DELEGATE_WORKER=1` prefix. Use a fresh `dir` for
 the new brief and outputs. The prefix skips the optional commit reminder
 for this invocation only. See the [CLI reference](https://code.claude.com/docs/en/cli-reference)
-and [print mode](https://code.claude.com/docs/en/headless). Flags checked
-with Claude Code 2.1.345 `--help` on 2026-12-12. Live dispatch remains
-unverified.
+and [print mode](https://code.claude.com/docs/en/headless). Verified
+a text-only batch and a follow-up with Claude Code 2.1.346 on
+2026-12-13. Repository tool access remains unverified.

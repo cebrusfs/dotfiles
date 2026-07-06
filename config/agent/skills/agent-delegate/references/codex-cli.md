@@ -1,8 +1,5 @@
 # Codex CLI Worker
 
-Local fixture checked with codex-cli 0.177.1 on 2026-12-12 for approval and
-sandbox on launch and resume. Verify live tools separately.
-
 ## Launch
 
 Check `codex login status` for ChatGPT sign-in. Set `model` and `effort`
@@ -23,7 +20,7 @@ cd "${repo:?set the repository path}" &&
 ```
 
 - For authorized live research request `-c 'web_search="live"'` before
-  `exec` and verify availability. On this version the interactive flags
+  `exec` and verify availability. In 0.177.1 the interactive flags
   `-a` and `--search` do not reliably configure `exec`.
   `--strict-config` fails fast on an unknown config key.
 - `-` reads the brief from stdin. Say in the brief that the final message is
@@ -53,8 +50,12 @@ Check the actual process exit status. Look for `turn.completed` and read
 the events and stderr. If a Stop hook replaced the report, recover the
 `item.completed` entries with `item.type == "agent_message"`.
 
-For cost comparisons, read the reported token counts from each run's event
-stream. These counts do not measure remaining subscription capacity.
+For cost comparisons, group runs by `thread_id`. In
+[0.177.4](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/exec/src/event_processor_with_jsonl_output.rs#L115-L125)
+`turn.completed.usage` reports thread totals, including prior turns on
+resume. Use the latest intact total or subtract the previous one for a
+follow-up. Missing or regressing counters cannot establish a delta.
+Token counts do not measure remaining subscription capacity.
 
 ```bash
 jq -c 'select(.type == "turn.completed") | .usage' "$dir/events.jsonl"
@@ -66,3 +67,7 @@ For an in-scope follow-up, take `thread_id` from the original
 the explicit settings, model and `AGENT_DELEGATE_WORKER=1` prefix. It skips
 the optional commit reminder for this invocation only. Use a new `dir` for
 the follow-up brief and outputs.
+
+Verified 2026-12-13 with codex-cli 0.177.4 on a text-only batch and
+follow-up. The 0.177.1 local fixture checked approval and sandbox settings
+on launch and resume (2026-12-12). Live tool access remains unverified.
