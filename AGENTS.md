@@ -16,7 +16,7 @@ mise run check
 mise run test:hooks
 
 # Re-run dotbot after editing symlink mappings
-modules/dotbot/bin/dotbot -d . -c install-conf/dotbot.conf.yaml --only create link
+modules/dotbot/bin/dotbot -d . -c install-conf/dotbot.conf.yaml --only clean create link
 ```
 
 Before committing any change, run `mise run check` and ensure it passes — CI

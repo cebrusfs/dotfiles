@@ -12,7 +12,33 @@
         force: true
 
 # Cleanup broken links
-- clean: ["~", "~/.ssh", "~/.irssi", "~/.config"]
+- clean:
+    "~":
+    ~/.ssh:
+    ~/.irssi:
+    ~/.config:
+    # Tool-owned directories: only remove broken symlinks pointing into this
+    # dotfiles checkout (force: false) so client-managed links are untouched.
+    ~/.config/mise:
+        force: false
+    ~/.claude:
+        force: false
+    ~/.claude/skills:
+        force: false
+    ~/.agents/skills:
+        force: false
+    ~/.codex:
+        force: false
+    ~/.codex/rules:
+        force: false
+    ~/.gemini:
+        force: false
+    ~/.gemini/config:
+        force: false
+    ~/.gemini/config/plugins:
+        force: false
+    ~/Library/Application Support/Antigravity/User:
+        force: false
 
 - shell:
     - [git submodule update --init --recursive, "Installing submodules"]

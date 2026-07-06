@@ -63,10 +63,11 @@ sync, trash and imports stay out of the checkout. On older machines:
 3. Run the [Dotbot create and link steps](../AGENTS.md#key-commands).
    The [mappings](../install-conf/dotbot.conf.yaml) skip either child link
    while its parent is still a symlink to prevent writing into the checkout.
-4. Remove any retired `~/.claude/rules`, `~/.gemini/antigravity/skills`, or
-   `~/.gemini/antigravity-cli/skills` symlink if it resolves to this checkout;
-   Dotbot leaves valid symlinks alone when a link entry is retired and does
-   not clean broken symlinks inside `~/.claude/` or `~/.gemini/`.
+4. Remove any retired `~/.gemini/antigravity/skills` or
+   `~/.gemini/antigravity-cli/skills` symlink if it resolves to this checkout's
+   `config/agent/skills`; Dotbot's `clean` step removes broken dotfiles links
+   (such as retired `~/.claude/rules`), but leaves valid symlinks alone when a
+   link entry is retired while its target still exists.
 
 ## Skill Resource Reads
 
