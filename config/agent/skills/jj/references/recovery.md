@@ -11,8 +11,8 @@
   is yours, and report its id. Deeper rollbacks (`jj op restore <id>`) need the
   user's explicit instruction naming the target; `jj op abandon` and
   `jj util gc` are never run by agents. `undo`, `abandon`, and `restore` are
-  not pre-approved in `allowed-tools`: the shared guidance decides when a
-  request authorizes them.
+  not pre-approved in `allowed-tools`. Follow the active user and repository
+  rules for authorization.
 
 ## Bad review-fix distribution
 
@@ -50,10 +50,9 @@ its stack-tip **commit ID**.
   merge tool.
 
 ## Divergent change (one change ID, multiple visible commits)
-Cause: a commit was rewritten (`squash`/`rebase`) while something else — another
-process or a delegated agent worker — modified the working copy, so the
-automatic snapshot raced the rewrite. `jj log` marks the change `??`; siblings
-are addressed as `<change>/0`, `<change>/1`, …
+One possible cause is a working-copy snapshot racing a rewrite. Stop
+concurrent writers before repairing it. `jj log` marks the change `??`.
+Address siblings as `<change>/0`, `<change>/1`, …
 
 1. `jj log` to list the siblings and diff them; pick the survivor (usually the one containing the edits you want to keep).
 2. If wanted files vanished from disk, `jj restore --from '<change>/<n>' <files>` to pull that version back into `@`.

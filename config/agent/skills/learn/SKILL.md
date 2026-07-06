@@ -66,9 +66,10 @@ src=$(cd "$(readlink -f ~/.agents/skills)/../../.." && pwd) &&
 | One repository only | Before creating or updating project instructions, follow [repo-agent-config migration](../repo-agent-config/SKILL.md#migration-workflow) in the affected scope. Put workflows in [repo skills](../repo-agent-config/SKILL.md#repo-skills). If agent config is unwelcome, use a host-local uncommitted file and report it. |
 | Private, corp, or personal context | A private local file outside the shared repository |
 
-A repository-vendored copy of a shared skill is that repository's runtime
-source: update the copy for repository-specific behavior and the shared source
-for general behavior.
+For a shared skill vendored in a project, compare the trees first. Edit and
+verify the dotfiles source, then mirror it into the affected project and
+check for drift. Preserve unrelated local edits. Keep project-specific
+behavior in the project guide or its own workflow skill.
 
 ## Apply
 

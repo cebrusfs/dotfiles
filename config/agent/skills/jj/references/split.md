@@ -30,11 +30,11 @@ jj bookmark set <name> -r @   # re-point if needed
 jj abandon <COMMIT>
 ```
 
-## Why sticky junk stays at the leaf (`@`), not the base
-A `private:` commit can't be pushed, and jj refuses to push *any descendant* of it (pushing
-a descendant would require pushing the private one). So junk parked at the base would make
-all work above it unpushable. Keep junk in `@` (the leaf): it has no descendants, work
-commits sit below it and don't carry it as an ancestor, so they push cleanly.
+## Why local-only changes stay at the leaf
+
+Keep private work in `@` above the shareable commits. A `private:` prefix
+only protects a change and its descendants from publication if the active
+`git.private-commits` revset actually matches it.
 
 ## Stack amendments
 

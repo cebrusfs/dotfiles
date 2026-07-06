@@ -1,4 +1,4 @@
-# GitHub CLI read examples
+# GitHub CLI examples
 
 Run in the target repository. Set an explicit `--limit` on lists and
 describe results as a sample if the limit could truncate them.
@@ -25,6 +25,23 @@ can repeat across repositories. Discard partial output on failure.
 set -o pipefail
 gh api --paginate --slurp 'repos/{owner}/{repo}/issues/12/dependencies/blocked_by' |
     jq '[.[][] | {number,title,state,html_url}]'
+```
+
+## Editing existing relationships
+
+Independent examples for authorized changes. Check each child's current
+parent before attaching it. Both directions describe the same relationship.
+
+```bash
+# Issue 7 blocks issue 12.
+gh issue edit 7 --add-blocking 12
+gh issue edit 7 --remove-blocking 12
+
+gh issue view 15 --json parent
+gh issue edit 15 --parent 3
+gh issue edit 15 --remove-parent
+gh issue edit 3 --add-sub-issue 15,16
+gh issue edit 3 --remove-sub-issue 15,16
 ```
 
 ## Filtering and reports

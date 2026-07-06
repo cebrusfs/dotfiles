@@ -1,8 +1,8 @@
 # Writing a jj commit message
 
-Check the selected diff and project conventions. Follow the
-[shared VCS guidance](../../../global.md#version-control). Keep the first
-line within 72 characters including the component, with no trailing period.
+Check the selected diff and follow the active repository's commit-message
+conventions. By default, keep the first line within 72 characters including
+the component, with no trailing period.
 
 ```bash
 jj describe -m "docs: correct the setup command"

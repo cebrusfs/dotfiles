@@ -1,7 +1,7 @@
 # jj workspaces for writable workers
 
-Use [agent-delegate](../../agent-delegate/SKILL.md) for authorization, worker
-selection and isolation. The lead owns workspace operations.
+Follow the active delegation and isolation rules. The lead owns workspace
+operations.
 
 ## Select and verify the base
 
@@ -35,38 +35,40 @@ brief before editing. Stop on a mismatch or failed check.
 
 ## Explicit workspace
 
-Set `name` to a unique workspace name and `ws` to a new path under
-`~/.claude/worktrees/`. Run from the lead checkout.
+Set `name` to a unique workspace name and `workspace_parent` to the absolute
+path of the runtime's approved workspace directory. Run from the lead checkout.
 
 ```bash
 case "${name:?set a workspace name}" in *[!A-Za-z0-9_-]*) exit 1;; esac
-case "${ws:?choose a path}" in "$HOME/.claude/worktrees/"?*) ;; *) exit 1;; esac
-jj workspace add -r "${base:?select a commit ID}" --name "$name" "$ws" || exit 1
+case "${workspace_parent:?choose a workspace directory}" in /*) ;; *) exit 1;; esac
+workspace_parent=$(cd "$workspace_parent" && pwd -P) || exit 1
+ws="$workspace_parent/$name"
+jj workspace add -r "${base:?select a commit ID}" --name "$name" -- "$ws" || exit 1
 ```
 
-Check the name, path and parent before dispatch. For a hook-created
-workspace, check the returned name and path before integration.
+Check the name, path and parent before dispatch. For a hook-created workspace,
+use its returned name and path and the canonical directory configured for it.
 
 ```bash
 ws=$(cd "$ws" && pwd -P) || exit 1
-case "$ws" in "$HOME/.claude/worktrees/"?*) ;; *) exit 1;; esac
+case "$ws" in "${workspace_parent:?}"/?*) ;; *) exit 1;; esac
 [ -e "$ws/.jj" ] || exit 1
 [ "$(jj workspace root --name "${name:?}")" = "$ws" ] || exit 1
 [ "$(jj -R "$ws" workspace root)" = "$ws" ] || exit 1
 [ "$(jj -R "$ws" log -r '@-' --no-graph -T 'commit_id')" = "${base:?}" ] || exit 1
 ```
 
-For a Codex CLI worker use the [launch recipe](../../agent-delegate/references/codex-cli.md)
-with `repo=$ws`. Check for a colocated `.git` in the new checkout.
+Follow the active worker launch recipe with the verified workspace as
+`repo=$ws`. Keep its sandbox, approval profile and write scope in force.
+For Codex CLI, add `--skip-git-repo-check` if the workspace lacks a colocated
+`.git`.
 
 ## Integration and cleanup
 
 Wait for the worker and any other writers to stop. Claude Code
 [keeps hook-created worktrees](https://code.claude.com/docs/en/hooks#worktreeremove)
-after subagent and workflow runs. When a removal event does fire, the
-[hook](../../../hooks/jj-workspace-remove.sh) requires a matching creation
-record, the original empty revision and a matching file inventory. Review
-retained, legacy and manually created workspaces in the lead checkout.
+after subagent and workflow runs. Check the configured hook's cleanup
+conditions and review retained workspaces in the lead checkout.
 
 Recheck the name and path as above. Inspect the worker's commits since the
 chosen base, `jj -R "$ws" st`, its diff and the files on disk. An empty tip

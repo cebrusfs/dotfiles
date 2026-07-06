@@ -9,16 +9,15 @@ allowed-tools:
 
 # jj
 
-Follow the shared VCS policy. Before editing, check `jj st` and
-`jj log -r 'trunk()..@'` for an existing unpushed owner. Wait for concurrent
-edits to the same working copy or overlapping history before rewriting it.
+Follow the active user and repository VCS rules. Before editing, check
+`jj st` and inspect `jj log -r 'trunk()..@'` for an existing unpushed owner.
+This range can include unrelated work. Wait for concurrent edits to the
+same working copy or overlapping history before rewriting it.
 
-After a long pause, confirm the workspace and topic still match the task.
-Consider `jj pull` before resuming if all local stacks can safely rebase
-onto `trunk()`. To refresh upstream without a full rebase, run `jj git fetch`
-before selecting a base. A successful pull can leave conflicts. Recheck the
-owner after syncing and [resolve conflicts](references/recovery.md#conflict-resolution-non-interactive)
-in the affected stack before continuing the task.
+On resume, confirm the workspace, topic and remaining diff. Sync only when
+authorized and needed. A successful pull can leave conflicts. After a sync,
+recheck ownership and [resolve conflicts](references/recovery.md#conflict-resolution-non-interactive)
+in the affected stack.
 
 - **One existing owner.** From a clean descendant use
   `jj squash --into <owner> -u`. With unrelated changes in `@`, append
