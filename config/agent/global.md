@@ -146,6 +146,9 @@ what would be shared and get my opt-in first.
 * Verify the requested outcome with checks, observed behavior or read-back
   before claiming completion. If something cannot be verified, finish the work
   and say so.
+* Verify formula and data edits through the Google Sheets connector alone.
+  Use a browser for verification only when the layout changed or the connector
+  cannot verify the result.
 
 ## Version Control
 
