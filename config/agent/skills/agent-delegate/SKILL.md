@@ -25,9 +25,10 @@ and compatible with the worker's model and tools.
 
 - Prefer native workers for host-specific tools or shared context.
   Antigravity's native route remains unverified.
-- For portable tasks, weigh capability and handoff cost against current
-  capacity and reset times. Reserve capacity for integration. If usage is
-  unknown or stale, choose by task fit. Never spend extra to equalize usage.
+- Weigh task fit and handoff cost. Check
+  [plan limits](references/plan-limits.md) only if capacity or reset times
+  could change the choice. Ignore stale or missing data. Reserve capacity
+  for integration. Never spend extra to equalize usage.
 - For an authorized external worker, follow the target's
   [Codex CLI](references/codex-cli.md) or [Claude CLI](references/claude-cli.md)
   recipe. Check the login method first. If the route needs separate billing
