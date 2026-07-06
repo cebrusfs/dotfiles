@@ -24,16 +24,20 @@ authorized and needed. A successful pull can leave conflicts. After a sync,
 recheck ownership and [resolve conflicts](references/recovery.md#conflict-resolution-non-interactive)
 in the affected stack.
 
-- **One existing owner.** From a clean descendant use
-  `jj squash --into <owner> -u`. With unrelated changes in `@`, append
-  `-- <task-files>` only for files whose changes all belong to that owner.
+- **Existing topic.** Edit in place if `@` owns it. From an otherwise clean
+  descendant use `jj squash --into <owner> -u`. With unrelated changes in
+  `@`, append `-- <task-files>` only for files wholly owned by that topic.
   For mixed hunks or multiple owners, see
   [amendments](#amending-commits-in-a-stack).
-- **New topic.** Start in an empty `@` and describe it in place. To keep
-  unrelated changes at the leaf, use
-  `jj split -m "<component>: <title>" -- <task-files>` for separable files.
-  `jj commit` leaves an empty `@`. Use `jj new` to leave a populated change
-  behind or start from another base.
+- **New topic.** Reuse an empty `@`. If `@` is a verified, completed
+  shareable change, run `jj new` before editing. Keep unrelated local work
+  at the leaf. For separable files, insert the finished topic below it with
+  `jj split -B @ -m "<component>: <title>" -- <task-files>`.
+
+After checks, leave an empty `@` above completed work. If `@` is already
+empty or still holds private, unrelated or unfinished edits, leave it in
+place. If it contains only the finished topic, use `jj commit -m
+"<component>: <title>"` or `jj new` if already described.
 
 Keep commands non-interactive. Use `-m` for messages or `jj describe --stdin`
 for a body. Use `-u` only when keeping the destination description and

@@ -4,14 +4,16 @@ Check the selected diff and follow the active repository's commit-message
 conventions. By default, keep the first line within 72 characters including
 the component, with no trailing period.
 
+When `@` contains only the completed topic:
+
 ```bash
-jj describe -m "docs: correct the setup command"
+jj commit -m "docs: correct the setup command"
 ```
 
 For a less obvious change, use stdin to preserve paragraph breaks.
 
 ```bash
-jj describe --stdin <<'MSG'
+jj describe --stdin <<'MSG' && jj new
 jj: preserve workspaces with ignored files
 
 Snapshots can omit ignored files. Cleanup now leaves those workspaces
