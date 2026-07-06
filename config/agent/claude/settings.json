@@ -280,7 +280,17 @@
         "index.crates.io",
         "static.crates.io",
         "sh.rustup.rs",
-        "static.rust-lang.org"
+        "static.rust-lang.org",
+        "code.claude.com",
+        "platform.claude.com",
+        "antigravity.google",
+        "learn.chatgpt.com",
+        "developers.openai.com",
+        "oauth2.googleapis.com",
+        "www.googleapis.com",
+        "lh3.googleusercontent.com",
+        "aicode.googleapis.com",
+        "daily-cloudcode-pa.googleapis.com"
       ]
     },
     "credentials": {

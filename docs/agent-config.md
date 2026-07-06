@@ -249,13 +249,15 @@ does not approve commands in Auto mode. The classifier reviews routine
 commands that have no matching permission rule, usually without a human
 prompt. Protected-path checks still apply.
 
-The settings list tool cache/install directories and common GitHub/package
-hosts explicitly. New network destinations follow Claude's native Auto
-per-command host review. Writes outside the allowed directories can use the
-native unsandboxed retry, reviewed by the Auto classifier. Keep
-`allowUnsandboxedCommands = true`; do not add a blanket Bash allow rule,
-excluded task runner, or a custom approval hook. `failIfUnavailable = true`
-prevents a missing sandbox from silently becoming unrestricted execution.
+The settings list tool cache/install directories explicitly, along with the
+GitHub, package, agent documentation and Antigravity hosts that Codex's
+[daily profile](#codex-permission-posture) also allows. New network
+destinations follow Claude's native Auto per-command host review. Writes
+outside the allowed directories can use the native unsandboxed retry,
+reviewed by the Auto classifier. Keep `allowUnsandboxedCommands = true`; do
+not add a blanket Bash allow rule, excluded task runner, or a custom approval
+hook. `failIfUnavailable = true` prevents a missing sandbox from silently
+becoming unrestricted execution.
 
 `enableWeakerNetworkIsolation` lets sandboxed commands reach macOS trustd;
 without it, tools on the system TLS stack such as mise fail certificate
@@ -607,8 +609,9 @@ metadata directories with `--add-dir` (never a whole parent checkout).
 
 The [daily profile](../config/agent/codex/config.toml) extends `:workspace`
 with the listed cache and install directories and the Git metadata grant
-above. It allows GitHub and package distribution hosts for downloads,
-`api.anthropic.com` for Claude Code requests and `platform.claude.com` for
+above. It allows GitHub and package distribution hosts for downloads, the
+agent clients' documentation sites, `api.anthropic.com` for Claude Code
+requests and `platform.claude.com` for
 [OAuth refresh](https://code.claude.com/docs/en/network-config#network-access-requirements).
 The same profile allows individual Google hosts for Antigravity sign-in,
 account lookup (including the profile photo), quota checks and

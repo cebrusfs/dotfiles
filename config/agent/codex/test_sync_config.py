@@ -201,6 +201,10 @@ class ConfigSyncTests(unittest.TestCase):
             "lh3.googleusercontent.com",
             "aicode.googleapis.com",
             "daily-cloudcode-pa.googleapis.com",
+            "code.claude.com",
+            "antigravity.google",
+            "learn.chatgpt.com",
+            "developers.openai.com",
         ):
             self.assertEqual(domains[host], "allow")
         for domain in ("anthropic.com", "claude.com", "googleapis.com", "googleusercontent.com"):

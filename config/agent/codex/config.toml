@@ -89,6 +89,11 @@ allow_local_binding = true
 "static.crates.io" = "allow"
 "sh.rustup.rs" = "allow"
 "static.rust-lang.org" = "allow"
+# Agent client documentation.
+"code.claude.com" = "allow"
+"antigravity.google" = "allow"
+"learn.chatgpt.com" = "allow"
+"developers.openai.com" = "allow"
 # Claude Code API and OAuth hosts. The refresh lock stays outside this profile.
 "api.anthropic.com" = "allow"
 "platform.claude.com" = "allow"
