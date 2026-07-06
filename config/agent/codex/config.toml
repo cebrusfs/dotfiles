@@ -74,7 +74,6 @@ enabled = true
 
 # Filter common secret and agent-socket variables from child commands.
 [shell_environment_policy]
-inherit = "all"
 ignore_default_excludes = false
 
 [shell_environment_policy.filters]
@@ -95,4 +94,3 @@ status_line = [
     "weekly-limit",
     "task-progress",
 ]
-status_line_use_colors = true
