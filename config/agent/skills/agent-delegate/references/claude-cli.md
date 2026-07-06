@@ -141,7 +141,6 @@ effort, restrictions and `AGENT_DELEGATE_WORKER=1` prefix. Use a fresh `dir` for
 the new brief and outputs. The prefix skips the optional commit reminder
 for this invocation only. See the [CLI reference](https://code.claude.com/docs/en/cli-reference)
 and [print mode](https://code.claude.com/docs/en/headless). Verified
-2026-12-14 with Codex CLI 0.177.4 and Claude Code 2.1.346 on macOS.
-Sonnet made two edits and recalled a marker in a single non-persistent
-process. A separate run resumed by ID across processes with one writable
-transcript and an isolated jj directory. The control file stayed unchanged.
+2026-12-14 with Codex CLI 0.177.4 and Claude Code 2.1.346 on macOS: multi-turn
+input in one process, and resume by ID across processes with one writable
+transcript and an isolated jj directory.

@@ -61,11 +61,10 @@ command can succeed with zero model turns. Ignore empty results and
 [last-known readings](https://code.claude.com/docs/en/costs#when-the-usage-request-fails).
 The filtered output alone cannot establish freshness.
 
-Verified 2026-12-13 with Claude Code 2.1.346 and codex-cli 0.177.4.
-The Codex windows read from Claude matched the Codex app tool. Claude Auto
-approved the combined login and limits lookup for a single invocation
-after its Bash sandbox blocked startup. On 2026-12-14 the scoped Claude
-lookup returned both windows inside the Codex daily profile.
+Verified 2026-12-13 with Claude Code 2.1.346 and codex-cli 0.177.4. Claude's
+Bash sandbox blocks App Server startup for the combined login and limits
+lookup, so that command needs approval. The scoped Claude lookup works inside
+the Codex daily profile (verified 2026-12-14).
 
 ## Antigravity
 

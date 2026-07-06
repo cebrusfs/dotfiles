@@ -59,12 +59,11 @@ codex debug prompt-input | rg -o 'dotfiles:[a-z0-9-]+: \(file: [^)]*\)'
 agy -p '/skills' --output-format json
 ```
 
-On 2026-12-12, Claude Code 2.1.345 and Codex 0.177.1 (CLI and the binary
-bundled with ChatGPT Desktop) discovered all five skills. On 2026-12-19,
-Antigravity CLI 1.6.0 discovered all five skills from `~/.gemini/config/skills`
-and let workspace `.agents/skills` override them. In a running Codex app
-server, the cached list still missed a new skill after 12.5 seconds. A fresh
-scan picked it up. Use a new session to verify changes to the linked tree
+Skill discovery was verified on 2026-12-12 with Claude Code 2.1.345 and Codex
+0.177.1 (CLI and the binary bundled with ChatGPT Desktop), and on 2026-12-19
+with Antigravity CLI 1.6.0, where workspace `.agents/skills` override
+`~/.gemini/config/skills`. A running Codex app server can serve a cached list
+that misses a new skill. Use a new session to verify changes to the linked tree
 before diagnosing a missing skill.
 
 For delegation maintenance, see the [model selection research](../config/agent/skills/agent-delegate/references/model-research.md).

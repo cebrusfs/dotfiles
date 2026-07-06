@@ -100,8 +100,7 @@ the explicit settings, model and `AGENT_DELEGATE_WORKER=1` prefix. It skips
 the optional commit reminder for this invocation only. Use a new `dir` for
 the follow-up brief and outputs.
 
-Verified 2026-12-14 on macOS. Claude Code 2.1.346 launched and resumed
-Codex CLI 0.177.4 on an isolated jj workspace. Sol changed the named file
-on both turns, recalled a marker and found the control file unwritable.
-Both 0.177.3 and 0.177.4 sandbox probes denied a synthetic sensitive path
-and kept `rg` and read-only jj inspection available.
+Verified 2026-12-14 on macOS with Claude Code 2.1.346 and Codex CLI 0.177.4:
+launch and resume on an isolated jj workspace. Writes to a control file and
+access to a synthetic sensitive path were denied. `rg` and read-only jj
+inspection work.
