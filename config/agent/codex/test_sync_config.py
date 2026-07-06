@@ -169,7 +169,7 @@ class ConfigSyncTests(unittest.TestCase):
 
         self.assertEqual(list(writes(profile["filesystem"])), [(":workspace_roots", ".git")])
 
-    def test_daily_profile_replaces_legacy_grants_and_scopes_claude_refresh(self) -> None:
+    def test_daily_profile_replaces_legacy_grants_and_scopes_worker_access(self) -> None:
         self.target.write_text(
             'default_permissions = "workspace-tool-caches"\n'
             '[permissions.workspace-tool-caches]\nextends = ":workspace"\n'
@@ -187,13 +187,25 @@ class ConfigSyncTests(unittest.TestCase):
         self.assertTrue(profile["network"]["enabled"])
         self.assertTrue(config["features"]["network_proxy"]["enabled"])
         domains = profile["network"]["domains"]
-        self.assertEqual(domains["api.anthropic.com"], "allow")
-        self.assertEqual(domains["platform.claude.com"], "allow")
-        for domain in ("anthropic.com", "claude.com"):
+        for host in (
+            "api.anthropic.com",
+            "platform.claude.com",
+            "oauth2.googleapis.com",
+            "www.googleapis.com",
+            "lh3.googleusercontent.com",
+            "aicode.googleapis.com",
+            "daily-cloudcode-pa.googleapis.com",
+        ):
+            self.assertEqual(domains[host], "allow")
+        for domain in ("anthropic.com", "claude.com", "googleapis.com", "googleusercontent.com"):
             self.assertNotIn(f"*.{domain}", domains)
             self.assertNotIn(f"**.{domain}", domains)
-        # A macOS writable root cannot be removed when Claude releases the lock.
+        # On-demand ACP can disable telemetry and keep session state in a temporary directory.
+        self.assertNotIn("play.googleapis.com", domains)
         roots = profile["workspace_roots"]
+        self.assertNotIn("~/.gemini", roots)
+        self.assertNotIn("~/.gemini/antigravity-cli", roots)
+        # A macOS writable root cannot be removed when Claude releases the lock.
         self.assertNotIn("~/.claude", roots)
         self.assertNotIn("~/.claude/.oauth_refresh.lock", roots)
         self.assertNotIn("retired.example", domains)

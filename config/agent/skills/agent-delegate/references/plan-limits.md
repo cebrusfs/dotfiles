@@ -70,8 +70,9 @@ lookup returned both windows inside the Codex daily profile.
 ## Antigravity
 
 Use [`agy usage --json`](https://antigravity.google/docs/cli/commands/usage/)
-or the CLI's `/usage`. Match the selected model to its quota group. Read
-the **remaining** amount or fraction and reset for each reported window.
+or the CLI's `/usage`. In a successful JSON response, match the selected
+model to its group in `.command.data.groups[]`. Read each `.buckets[]`
+entry's `remaining_fraction` or `remaining_amount` and `reset_time`.
 Models in one group share capacity. Count a partner model run through
 `agy` against that group, even if another plan offers the same model.
 
@@ -80,5 +81,5 @@ quota from [separate billing](https://antigravity.google/docs/plans/).
 The usage command is unavailable with a Gemini API key. Check the
 [worker's billing route](antigravity-cli.md#before-launch) before dispatch.
 
-Checked 2026-12-19 against the linked docs and `agy 1.6.1`
-(`agy help usage` and `agy changelog`).
+Verified 2026-12-19 with `agy 1.6.1`. The live `agy usage --json` response
+reported five-hour and weekly fractions with zero model turns.

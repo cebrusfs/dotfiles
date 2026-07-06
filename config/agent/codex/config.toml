@@ -69,6 +69,12 @@ allow_local_binding = true
 # Claude Code API and OAuth hosts. The refresh lock stays outside this profile.
 "api.anthropic.com" = "allow"
 "platform.claude.com" = "allow"
+# Antigravity checks the account photo during headless startup.
+"oauth2.googleapis.com" = "allow"
+"www.googleapis.com" = "allow"
+"lh3.googleusercontent.com" = "allow"
+"aicode.googleapis.com" = "allow"
+"daily-cloudcode-pa.googleapis.com" = "allow"
 
 # Profile domain rules require the sandboxed-command network proxy.
 [features.network_proxy]
