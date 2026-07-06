@@ -37,10 +37,12 @@ brief before editing. Stop on a mismatch or failed check.
 ## Explicit workspace
 
 Create workspaces under `~/working/jj-workspaces` (override via
-`JJ_WORKSPACES_DIR`, non-hidden and outside every repo working tree;
-enforced by `jj-guard.py`). Keep repo-internal dotfile edits (`.env*`,
-`.github/*`, `.agents/*`) on the lead so dotfile guardrails do not stall
-workers. Run from the lead checkout.
+`JJ_WORKSPACES_DIR`), non-hidden and outside every repo working tree.
+`jj-guard.py` checks only literal destinations and skips unexpanded variables
+such as `"$ws"` below, so confirm yourself that an overridden parent is outside
+every repo. Keep repo-internal dotfile edits (`.env*`, `.github/*`,
+`.agents/*`) on the lead so dotfile guardrails do not stall workers. Run from
+the lead checkout.
 
 ```bash
 case "${name:?set a workspace name}" in *[!A-Za-z0-9_-]*) exit 1;; esac

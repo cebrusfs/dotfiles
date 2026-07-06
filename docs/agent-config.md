@@ -166,12 +166,13 @@ backs it up before restoring the managed symlink.
 `config/agent/hooks/validate-commit-message.py` is the shared commit-message style
 validator. `config/agent/hooks/jj-guard.py` is the shared guard for jj safety
 boundaries: it blocks `--ignore-immutable`, `jj git push`, `jj op abandon`,
-`jj util gc`, and `jj workspace add` destinations under dot-prefixed segments
-or inside a jj working tree across all three hosts (including global flags such
-as `jj -R` and nested `sh -c` wrappers), and with `--report-ask` in
-Antigravity/Jetski returns `force_ask` for `jj op integrate`, `jj op restore`,
-`jj op revert`, and `jj git remote`. Both are wired as PreToolUse hooks for
-Claude (`config/agent/claude/settings.json`), Codex
+`jj util gc`, and literal `jj workspace add` destinations under dot-prefixed
+segments or inside a jj working tree across all three hosts (including global
+flags such as `jj -R` and nested `sh -c` wrappers). It skips destinations with
+unexpanded shell variables such as `"$ws"`. With `--report-ask` in
+Antigravity/Jetski it returns `force_ask` for `jj op integrate`,
+`jj op restore`, `jj op revert`, and `jj git remote`. Both are wired as
+PreToolUse hooks for Claude (`config/agent/claude/settings.json`), Codex
 (`config/agent/codex/hooks.json`), and Antigravity/Jetski (the plugin below).
 Both accept native Claude/Codex hook JSON on stdin; only
 `validate-commit-message.py` additionally supports `AGENT_COMMIT_COMMAND` for
