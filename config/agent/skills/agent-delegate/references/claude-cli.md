@@ -24,22 +24,73 @@ on another model do not automatically inherit the lead's session effort.
 ```bash
 cd "${workdir:?set the worker directory}" &&
     AGENT_DELEGATE_WORKER=1 claude -p --model "${model:?select a worker model}" \
-        --tools '' --strict-mcp-config --permission-mode dontAsk \
+        --tools '' --disallowedTools 'mcp__*' --strict-mcp-config \
+        --permission-mode dontAsk \
         --output-format json <"${dir:?set the brief directory}/brief.md" \
         >"$dir/result.json" 2>"$dir/stderr.log"
 ```
 
-For repository inspection, set `workdir` to the verified workspace and
-use `--tools Read,Glob,Grep`.
-For a bounded edit, include only the required file tools. `--tools` exposes
-capabilities. It does not authorize writes or enforce file scope. Check the
-existing permissions for the named files before dispatch. `dontAsk` denies
-calls needing a prompt. If the CLI lacks access, return the gap or use an
-authorized native worker. Keep the write set in the brief.
+For repository inspection, use the verified workspace as `workdir` and
+`--tools Read,Glob,Grep`. For an authorized edit to one existing file,
+replace `--tools ''` with these arguments, adapting the example path:
 
-The outer sandbox can block login, network access or session storage.
-Use the host's native review for that invocation or another authorized
-route. Check for partial results before retrying.
+```bash
+--tools Read,Edit --allowedTools 'Edit(/task.txt)'
+```
+
+The [CLI rule](https://code.claude.com/docs/en/permissions#how-path-patterns-match)
+anchors `/task.txt` at the primary working directory. It adds an approval
+without revoking other grants. Keep `dontAsk` and verify the outer boundary.
+Claude Edit can fail with EPERM when only the file is writable. Use a
+verified isolated workspace with room for temporary writes and protect
+unrelated paths. Check the actual diff even after a successful result.
+
+## Plan for follow-ups before launch
+
+For a one-off run, add `--no-session-persistence`.
+
+### Same process
+
+For immediate follow-ups with a bidirectional job handle, replace
+`--output-format json` and the file redirections with
+`--input-format stream-json --output-format stream-json --verbose --no-session-persistence`.
+Keep stdin open, drain stdout separately from stderr and send one JSON
+line per turn. Put the brief in `content`, encoded as a JSON string.
+
+```json
+{"type":"user","message":{"role":"user","content":"<brief>"},"parent_tool_use_id":null,"session_id":""}
+```
+
+Wait for a successful `result` event with the same session ID before
+sending the next delta. Bound the wait. Close stdin and check exit status
+when finished. This avoids a transcript grant but cannot survive a restart.
+
+### Across processes
+
+Plan [transcript access](https://code.claude.com/docs/en/agent-sdk/sessions)
+from the first turn. A returned ID alone does not prove the session was saved.
+
+For resume under the Codex [daily profile](../../../../../docs/agent-config.md#codex-permission-posture),
+request native approval for just the new transcript.
+
+1. Generate a fresh UUID and pass `--session-id <uuid>` on launch. For the
+   standard local store, verify the existing project directory under
+   `~/.claude/projects/<encoded-cwd>/` and an unused `<uuid>.jsonl` path.
+   Reject symlinks. Never open the whole history directory for writes.
+2. For an approved host invocation, scope the **additional** grant to
+   that file. This example keeps all existing daily writes:
+   `codex sandbox --include-managed-config -P my-default -c 'permissions.my-default.filesystem={"<transcript-path>"="write"}' -- claude …`.
+   For bounded edits, use the [read-only parent and Git reset](codex-cli.md#read-only-review)
+   with API networking retained. In one filesystem table grant writes to
+   the isolated directory and transcript, and mark `.jj`, `.claude` and
+   unrelated files read-only. Retain the launch flags and worker prefix.
+   An inner sandbox cannot widen a restricted parent.
+3. Check the returned ID and that the file exists without reading history.
+   Repeat the same grant on resume. If persistence is unavailable, use
+   a fresh worker with the necessary evidence and only the remaining work.
+
+For other access failures use the host's native review for that invocation
+or another authorized route. Check for partial results before retrying.
 
 ## Report and resume
 
@@ -66,12 +117,14 @@ delta for a follow-up. The dollar figure is an estimate.
 jq -c '{session_id, modelUsage, total_cost_usd}' "$dir/result.json"
 ```
 
-On failure inspect stderr and any error result. For an in-scope follow-up,
-add `--resume "${session_id:?missing worker ID}"` after `-p` using the
-returned `.session_id`. Avoid `--continue`. Keep `workdir`, the model,
+On failure inspect stderr and any error result. For a saved follow-up,
+use `--resume "${session_id:?missing worker ID}"` with the returned
+`.session_id`. Omit `--session-id` and avoid `--continue`. Keep `workdir`, the model,
 restrictions and `AGENT_DELEGATE_WORKER=1` prefix. Use a fresh `dir` for
 the new brief and outputs. The prefix skips the optional commit reminder
 for this invocation only. See the [CLI reference](https://code.claude.com/docs/en/cli-reference)
 and [print mode](https://code.claude.com/docs/en/headless). Verified
-a text-only batch and a follow-up with Claude Code 2.1.346 on
-2026-12-13. Repository tool access remains unverified.
+2026-12-14 with Codex CLI 0.177.4 and Claude Code 2.1.346 on macOS.
+Sonnet made two edits and recalled a marker in a single non-persistent
+process. A separate run resumed by ID across processes with one writable
+transcript and an isolated jj directory. The control file stayed unchanged.

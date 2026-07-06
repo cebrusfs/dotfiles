@@ -5,15 +5,15 @@
 web_search = "live"
 approval_policy = "on-request"
 approvals_reviewer = "auto_review"
-default_permissions = "workspace-tool-caches"
+default_permissions = "my-default"
 
 # Keep routine builds, dependency downloads, and tool installs sandboxed.
 # Permission profiles do not compose with legacy sandbox_mode settings.
-[permissions.workspace-tool-caches]
-description = "Daily development with tool caches, package sources, and protected credentials."
+[permissions.my-default]
+description = "Daily development and agent delegation"
 extends = ":workspace"
 
-[permissions.workspace-tool-caches.workspace_roots]
+[permissions.my-default.workspace_roots]
 "~/Library/Caches/mise" = true
 "~/.cache/uv" = true
 "~/.bun/install/cache" = true
@@ -25,7 +25,7 @@ extends = ":workspace"
 "~/.rustup" = true
 
 # Tool processes do not need raw login material for routine local development.
-[permissions.workspace-tool-caches.filesystem]
+[permissions.my-default.filesystem]
 "~/.ssh" = "deny"
 "~/.aws" = "deny"
 "~/.kube" = "deny"
@@ -38,16 +38,16 @@ extends = ":workspace"
 # Colocated jj snapshots and commits write workspace Git metadata, so jj can
 # stay sandboxed. Hooks and config stay read-only because a later unsandboxed
 # Git run would execute them (Claude's sandbox protects the same paths).
-[permissions.workspace-tool-caches.filesystem.":workspace_roots"]
+[permissions.my-default.filesystem.":workspace_roots"]
 ".git" = "write"
 ".git/hooks" = "read"
 ".git/config" = "read"
 
-[permissions.workspace-tool-caches.network]
+[permissions.my-default.network]
 enabled = true
 allow_local_binding = true
 
-[permissions.workspace-tool-caches.network.domains]
+[permissions.my-default.network.domains]
 "localhost" = "allow"
 "127.0.0.1" = "allow"
 "::1" = "allow"
@@ -66,6 +66,8 @@ allow_local_binding = true
 "static.crates.io" = "allow"
 "sh.rustup.rs" = "allow"
 "static.rust-lang.org" = "allow"
+# Claude Code plan checks and delegated work. Keep OAuth hosts separate.
+"api.anthropic.com" = "allow"
 
 # Profile domain rules require the sandboxed-command network proxy.
 [features.network_proxy]

@@ -6,40 +6,66 @@ Use the login evidence from a [limits check](plan-limits.md#codex) when
 available. For login alone, `codex login status` can confirm ChatGPT sign-in.
 Set `model` and `effort` from [Model selection](../SKILL.md#model-selection).
 If needed, filter `codex debug models` to the selected slug and efforts.
-Set `repo` to the trusted, verified workspace. Put the
+Set `repo` to the trusted, verified workspace. Confirm the synced
+[`my-default` profile](../../../../../docs/agent-config.md#codex-permission-posture)
+is available before relying on its read denies. Put the
 [worker brief](../SKILL.md#handoff) in `$dir/brief.md`. Use absolute paths.
+
+### Read-only review
 
 ```bash
 cd "${repo:?set the repository path}" &&
     AGENT_DELEGATE_WORKER=1 codex --strict-config \
         -c 'approval_policy="never"' \
         -c "model_reasoning_effort=\"${effort:?select a worker effort}\"" \
-        -c 'default_permissions=":read-only"' \
+        -c 'web_search="disabled"' \
+        -c 'default_permissions="my-default"' \
+        -c 'permissions.my-default.extends=":read-only"' \
+        -c 'permissions.my-default.filesystem={":workspace_roots"={".git"="read"}}' \
+        -c 'permissions.my-default.network.enabled=false' \
         exec --json --model "${model:?select a worker model}" \
         -o "${dir:?set the brief directory}/last-message.md" - \
         <"$dir/brief.md" >"$dir/events.jsonl" 2>"$dir/stderr.log"
 ```
 
-- For authorized live research request `-c 'web_search="live"'` before
-  `exec` and verify availability. In 0.177.1 the interactive flags
-  `-a` and `--search` do not reliably configure `exec`.
-  `--strict-config` fails fast on an unknown config key.
+The overrides [merge](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/config/src/merge.rs#L144-L155)
+into the daily profile for this invocation. The read-only parent removes
+inherited workspace, cache and temp writes. Reset the explicit Git grant
+too. Selecting `:read-only` directly loses the daily read denies. Other
+readable paths remain visible. Hooks, MCP and hosted tools have separate
+[controls](https://learn.chatgpt.com/docs/permissions#scope-and-enforcement).
+
+- For authorized hosted research replace `disabled` with `live` and verify
+  availability. Keep shell networking off for local reviews.
 - `-` reads the brief from stdin. Say in the brief that the final message is
   the deliverable. For automated batch checks, add
   [`--output-schema <path>`](https://learn.chatgpt.com/docs/non-interactive-mode)
   to `exec` and validate the final JSON against the input IDs.
-- `:read-only` restricts sandboxed commands. Separately approved commands,
-  hooks and tools can have different access. For a bounded write set select
-  `default_permissions="workspace-tool-caches"`, the profile described in
-  [agent-config.md](../../../../../docs/agent-config.md#codex-permission-posture),
-  and name the write set in the brief.
-- For a network-only denial in Claude Auto mode, request the specific host
-  via Bash's [`allowed_domains`](https://code.claude.com/docs/en/sandbox-reference#new-hosts-and-unsandboxed-commands-by-permission-mode).
-  If the outer sandbox blocks Codex authentication, state or startup, use
-  native review for that invocation only. Keep the worker's restrictions.
-  Inspect existing events and output before retrying to avoid duplicate work.
 - In a verified jj workspace without a colocated `.git`, add
   `--skip-git-repo-check` after `exec` or `exec resume`.
+
+### Bounded edits
+
+For an existing regular file in a verified worker workspace, replace only
+the filesystem argument above. Substitute the exact canonical absolute path
+as a quoted TOML key. Avoid symlinks, globs and relative path ambiguity.
+
+```bash
+-c 'permissions.my-default.filesystem={":workspace_roots"={".git"="read"},"<absolute-file>"="write"}'
+```
+
+Keep the same overrides on resume. A tool that writes a temporary sibling
+may need an isolated writable directory. Confirm the scope first. Check
+the base, actual file contents and full diff before accepting results.
+
+### Claude as lead
+
+- For a network-only denial in Claude Auto mode, request the specific host
+  via Bash's [`allowed_domains`](https://code.claude.com/docs/en/sandbox-reference#new-hosts-and-unsandboxed-commands-by-permission-mode).
+- When this environment already blocked Codex login, state or startup,
+  request native review for the exact launcher up front. Keep the inner
+  restrictions. Use absolute paths and one launch per command. Inspect
+  events and output before retrying. Never pre-approve all Codex commands.
 
 ## Report and resume
 
@@ -74,7 +100,8 @@ the explicit settings, model and `AGENT_DELEGATE_WORKER=1` prefix. It skips
 the optional commit reminder for this invocation only. Use a new `dir` for
 the follow-up brief and outputs.
 
-Verified 2026-12-13 with Claude Code 2.1.346 leading codex-cli 0.177.4.
-A text-only follow-up retained the thread ID and recalled a value present
-only in the initial brief. The 0.177.1 fixture checked sandbox and approval
-settings (2026-12-12). Worker access to repository tools remains unverified.
+Verified 2026-12-14 on macOS. Claude Code 2.1.346 launched and resumed
+Codex CLI 0.177.4 on an isolated jj workspace. Sol changed the named file
+on both turns, recalled a marker and found the control file unwritable.
+Both 0.177.3 and 0.177.4 sandbox probes denied a synthetic sensitive path
+and kept `rg` and read-only jj inspection available.

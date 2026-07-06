@@ -308,8 +308,8 @@ settings; use one sandbox configuration model per session.
 
 This setup targets the current user's local `~/.codex/config.toml`.
 Host-wide requirements and administrator policy are outside its scope.
-The current design target is Codex CLI 0.163.0, the stable release published
-on 2026-10-15; see the [official release](https://github.com/openai/codex/releases/tag/rust-v0.163.0).
+The permission behavior below was checked against
+[Codex CLI 0.177.4](https://github.com/openai/codex/releases/tag/rust-v0.177.4).
 
 Use the task runner to inspect or apply the template:
 
@@ -337,22 +337,43 @@ after updating dev tools.
 | Projects/trust, hooks state, MCP, marketplaces/plugins, apps, desktop state, other feature toggles | Local `~/.codex/config.toml` | Preserve unmanaged settings, including `[shell_environment_policy.set]`. |
 | A running task's permission selection | That task's native permission controls | Observe separately; a file sync does not prove an existing task changed modes. |
 
-Keep required profiles in the template. The sync owns every `permissions.*`
-table, so local-only profile definitions do not survive it. Before retiring a
-profile, search its default selection and explicit worker/CLI references;
-the intended `workspace-tool-caches` profile is still referenced and retained.
+The template owns every `permissions.*` table. Keep one daily profile,
+`my-default`. For [read-only reviews](../config/agent/skills/agent-delegate/references/codex-cli.md#read-only-review),
+narrow that profile for one invocation to preserve its sensitive-path denies.
+A sync removes local-only profiles. Update worker references before renaming.
 
 The sync removes legacy `sandbox_mode` / `[sandbox_workspace_write]` and
 migrates the old `[features] network_proxy` scalar to the template's managed
 table. Do not keep both proxy representations in one TOML file. The table
 form is the representation this sync publishes.
 
-In the desktop app, select **Custom (config.toml)** to use these defaults.
-Built-in permission presets and per-task overrides may select the older
-sandbox model. If the UI writes managed keys into the local file, the next
-sync restores the template; a drift check reports that difference without
-claiming the UI change was a bug. Avoid `--sandbox` and `--approve-for-me` when
-an invocation needs the named profile's cache and network rules.
+New local threads use the configured default unless the client overrides it.
+Check the [desktop permission control](https://learn.chatgpt.com/docs/sandboxing?surface=app)
+below the composer. Choose the named or custom profile if needed. The
+**Approve for me** preset uses the built-in workspace boundary. Avoid
+`--sandbox` and `--approve-for-me` when the daily profile is required.
+In the CLI, [`/permissions my-default --approval-policy=on-request --reviewer=auto_review`](https://learn.chatgpt.com/docs/cli/slash-commands#update-permissions-with-permissions)
+selects it for the current session.
+
+### Recover an existing thread after a profile rename
+
+If the picker lists `my-default` but the selection reverts, a loaded thread
+can still have the old profile list. Even an [explicit resume can rejoin the
+loaded thread](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/app-server/src/request_processors/thread_processor.rs#L4966-L5021)
+without applying the change. Let active work finish, fully quit the client
+and reopen the thread. Select the profile again.
+
+If the [saved name no longer exists](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/app-server/tests/suite/v2/thread_resume.rs#L2179-L2237),
+explicitly resume the unloaded daily thread with
+`codex -c 'default_permissions="my-default"' resume <thread-id>`.
+Keep restricted workers and other intentional selections intact. Avoid
+text replacement in session logs, where the same name can occur in messages.
+
+Verified on 2026-12-14 with isolated App Server threads on 0.177.3 and
+0.177.4. After renaming `workspace-tool-caches`, a loaded thread rejected
+the new name with `-32600`. A cold `thread/resume` with
+`permissions: "my-default"` succeeded and the next cold resume retained
+that selection without an override.
 
 ## Codex Permission Posture
 
@@ -365,11 +386,11 @@ repository-defined code runs inside the permission profile, without an extra
 review. Missing access goes through native approval instead of making the
 whole task runner an unrestricted host process.
 
-An execpolicy `allow` match runs the command outside the sandbox without
-review, so jj has no allow rules: every jj subcommand accepts `--config` (for
-example a signing or Git executable program) and several accept `--tool`,
-which turns any jj prefix into arbitrary host execution. jj runs inside the
-profile instead. Codex protects top-level `.git` under writable roots; the
+An execpolicy `allow` can skip review and sandboxing. With denied reads,
+[Codex keeps filesystem restrictions](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/core/src/tools/sandboxing.rs#L245-L280)
+even on an allow match. Keep jj inside the profile. Broad jj prefixes also
+accept `--config` or `--tool` arguments that can select arbitrary programs.
+Codex protects top-level `.git` under writable roots. The
 profile grants workspace `.git` writes for colocated snapshots, commits, and
 `jj git fetch` over HTTPS, and keeps `.git/hooks` and `.git/config` read-only
 because a later unsandboxed Git run would execute them (Claude's sandbox
@@ -382,9 +403,7 @@ rollbacks, workspace mutations, and remote configuration prompt;
 GitHub CLI queries have shared allow rules. Keep authentication diagnostics
 and shell wrappers subject to native review. The Stop hook runs through
 its own declaration.
-Prefix rules also match trailing arguments; they are not an isolation
-boundary. These semantics were checked against the Codex 0.166.0 source and
-`codex sandbox -P workspace-tool-caches` on 2026-11-04.
+Prefix rules match trailing arguments. Keep them narrow.
 
 A secondary jj workspace or Git worktree keeps shared metadata in its primary
 checkout, outside the workspace roots, so jj writes there go through native
@@ -392,12 +411,13 @@ approval. Keep checkout paths out of this template; for a long-lived linked
 workspace, grant only its verified metadata directories per session with
 `--add-dir`, never a whole parent checkout.
 
-The default Codex posture is `approval_policy = "on-request"`,
-`approvals_reviewer = "auto_review"`, and `default_permissions =
-"workspace-tool-caches"`. The `workspace-tool-caches` profile is the built-in
-workspace filesystem sandbox plus the listed tool cache/install directories
-and the workspace Git metadata grant above. The listed GitHub and package/tool
-distribution hosts are allowed for ordinary dependency downloads. Loopback
+The [daily profile](../config/agent/codex/config.toml) extends `:workspace`
+with the listed cache and install directories and the Git metadata grant
+above. It allows GitHub and package distribution hosts for downloads and
+`api.anthropic.com` for Claude Code plan checks and delegation. Every
+sandboxed command in this profile can reach that host. The grant does not
+cover [OAuth refresh](https://code.claude.com/docs/en/network-config#network-access-requirements)
+or give Claude write access to its session store. Loopback
 listeners and the listed loopback destinations are permitted for local tests
 and development servers. Enabling `allow_local_binding` also removes the
 proxy's local/private-address guard for otherwise allowlisted hosts; the
@@ -432,33 +452,23 @@ can receive readable project data; this is not a download-only policy.
 If networking fails, first check the active task's mode and run the read-only
 drift check. An HTTP CONNECT 403 with `blocked-by-allowlist` is a proxy-policy
 rejection, not evidence of an expired service token or an origin IP ban.
-Keep a network-specific destination approval separate from a full command
-escalation. The latter can remove filesystem and network restrictions.
+Prefer a destination-specific grant when available. A full command
+escalation can expand both filesystem and network access.
 
-The network proxy remains experimental. The target release's
-[session setup](https://github.com/openai/codex/blob/rust-v0.163.0/codex-rs/core/src/session/session.rs#L1495-L1512)
-still enables the inline host-approval callback only when managed network
-requirements are configured. The user `features.network_proxy` toggle alone
-does not enable it. Under the local-user scope above, automatic review remains
-enabled for eligible approval requests, while unlisted proxy destinations are
-blocked. Updating to the target release does not provide reviewed temporary
-host grants through user configuration alone.
-See
+The experimental proxy enforces the domain list. The
+[inline host-approval callback](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/core/src/session/session.rs#L1808-L1825)
+requires managed network requirements. With the user proxy alone, expect
+unlisted destinations to be blocked even with automatic review enabled. See
 [managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration#configure-network-access-requirements).
 
-Runtime checks used PATH CLI 0.161.0 and desktop-embedded
-0.162.0-alpha.17.2 on 2026-10-19; the target release was source-reviewed, not
-installed or executed. Fresh ephemeral threads in both installed clients loaded
-the named profile and automatic reviewer from the synced defaults without
-per-thread policy overrides. Allowed
-public control requests succeeded; a proxy-ignoring connection to the same
-pinned public address was blocked. An allowlisted test hostname resolving to
-a controlled loopback listener was denied with `not_allowed_local`, and the
-listener received no request. On the embedded client, an unknown public host
-was blocked in separate auto-review and human-review turns, with no approval
-event; a synthetic filesystem read deny remained enforced. Those turns used
-only the user proxy configuration and did not grant connectivity or establish
-a temporary grant lifetime.
+To verify the default without running a model, start an ephemeral App Server
+thread with experimental API support, omitting both `sandbox` and `permissions`.
+Check [`activePermissionProfile.id`](https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/app-server-protocol/src/protocol/v2/thread.rs#L224-L236),
+`approvalPolicy` and `approvalsReviewer`. On 2026-12-13 the CLI 0.177.4
+and desktop-bundled 0.177.3 binaries both reported the configured profile.
+Explicit `sandbox: "workspace-write"` dropped the profile ID while the
+legacy sandbox type still read `workspaceWrite` in both cases. This probe
+does not establish the selection in an existing desktop chat.
 
 If automatic review is unavailable or times out, the action may remain
 unexecuted. Use the native human-review route rather than granting full

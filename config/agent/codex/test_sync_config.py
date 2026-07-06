@@ -153,6 +153,46 @@ class ConfigSyncTests(unittest.TestCase):
         self.assertEqual(policy["filters"]["GIT_CONFIG_COUNT"], "exclude")
         self.assertEqual(policy["filters"]["GIT_CONFIG_VALUE_*"], "exclude")
 
+    def test_reviewer_override_covers_every_explicit_daily_write(self) -> None:
+        config = tomllib.loads(sync.build_synced_config(SOURCE, self.target))
+        profile = config["permissions"]["my-default"]
+
+        # The CLI reviewer changes the parent to :read-only and resets .git.
+        # Any additional explicit grant would survive that change of parent.
+        def writes(table, prefix=()):
+            for key, value in table.items():
+                path = (*prefix, key)
+                if isinstance(value, dict):
+                    yield from writes(value, path)
+                elif value == "write":
+                    yield path
+
+        self.assertEqual(list(writes(profile["filesystem"])), [(":workspace_roots", ".git")])
+
+    def test_daily_profile_replaces_the_previous_default_without_broadening_login_access(self) -> None:
+        self.target.write_text(
+            'default_permissions = "workspace-tool-caches"\n'
+            '[permissions.workspace-tool-caches]\nextends = ":workspace"\n'
+            '[permissions.workspace-tool-caches.network.domains]\n'
+            '"retired.example" = "allow"\n',
+            encoding="utf-8",
+        )
+        config = tomllib.loads(sync.build_synced_config(SOURCE, self.target))
+        self.assertEqual(config["default_permissions"], "my-default")
+        self.assertEqual(set(config["permissions"]), {"my-default"})
+        self.assertEqual(config["approval_policy"], "on-request")
+        self.assertEqual(config["approvals_reviewer"], "auto_review")
+        profile = config["permissions"]["my-default"]
+        self.assertEqual(profile["extends"], ":workspace")
+        self.assertTrue(profile["network"]["enabled"])
+        self.assertTrue(config["features"]["network_proxy"]["enabled"])
+        domains = profile["network"]["domains"]
+        self.assertEqual(domains["api.anthropic.com"], "allow")
+        self.assertNotIn("*.anthropic.com", domains)
+        self.assertNotIn("retired.example", domains)
+        for path in ("~/.codex/auth.json", "~/.claude/.credentials.json"):
+            self.assertEqual(profile["filesystem"][path], "deny")
+
     def test_section_comments_are_not_duplicated(self) -> None:
         source_lines = SOURCE.read_text(encoding="utf-8").splitlines()
         desired_lines = sync.build_synced_config(SOURCE, self.target).splitlines()
