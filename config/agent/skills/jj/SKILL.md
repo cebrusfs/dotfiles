@@ -14,6 +14,11 @@ Follow the active user and repository VCS rules. Before editing, check
 This range can include unrelated work. Wait for concurrent edits to the
 same working copy or overlapping history before rewriting it.
 
+For workers barred from VCS writes, the lead runs these checks in the
+worker's workspace before dispatch and inspects the diff after it stops.
+Ordinary jj commands can snapshot edits. Workers can verify the assigned
+revision with `jj --ignore-working-copy log` and inspect files directly.
+
 On resume, confirm the workspace, topic and remaining diff. Sync only when
 authorized and needed. A successful pull can leave conflicts. After a sync,
 recheck ownership and [resolve conflicts](references/recovery.md#conflict-resolution-non-interactive)

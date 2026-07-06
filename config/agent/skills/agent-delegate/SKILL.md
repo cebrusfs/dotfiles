@@ -1,6 +1,6 @@
 ---
 name: agent-delegate
-description: Use before delegating to native or cross-provider workers, or when resuming, checking or cancelling their work. Covers routing, review and Claude and Codex CLI recipes.
+description: For the lead when dispatching, checking, resuming or cancelling native or cross-provider workers.
 allowed-tools:
   - Read(~/.claude/skills/dotfiles/skills/agent-delegate/**)
   - Read(~/**/config/agent/skills/agent-delegate/**)
@@ -12,10 +12,11 @@ Apply the [global delegation policy](../../global.md#delegation) first.
 
 ## Choose the work
 
-Use existing tools for deterministic work. Keep cheap one-offs inline and
-tightly coupled steps with one owner. Delegate independently checkable
-outcomes when parallelism, isolated context or a second opinion pays for
-the handoff. Settle shared contracts before parallel edits.
+Use tools for deterministic work. Keep cheap or tightly coupled work
+inline. Delegate only when parallelism, isolation or a second opinion
+justifies repeated context and coordination. Choose roles and worker
+count by independently checkable outcomes. Give each outcome one owner
+and settle shared contracts before parallel edits.
 
 ## Routes
 
@@ -47,14 +48,15 @@ result, including context, retries and verification, before claiming savings.
 
 ## Handoff
 
-Give the worker the goal, read-only scope or bounded write set, acceptance
-criteria and evidence to return. Share only needed inputs, never credentials.
-Include the worker role because a CLI may load the lead's instructions.
+Specify the role, outcome, read-only scope or bounded write set, acceptance
+criteria and expected evidence. Share only needed inputs, never credentials.
+Point to relevant sources. Omit lead workflows and redundant skill text.
 
-> You are a worker. Stay within scope. Return evidence, assumptions and
-> blockers to the lead. Leave delegation, decisions, VCS writes (including
-> commits), external actions, user communication and durable lessons to the
-> lead.
+> You are a worker. Choose local methods within scope. Return concise
+> results, evidence, assumptions and blockers. Refer scope or shared
+> contract changes to the lead. Leave delegation, final acceptance, VCS
+> writes (including commits), external actions, user communication and
+> durable lessons to the lead.
 
 Keep reviews read-only. Supply exact revisions and paths or a scoped diff
 (`jj diff` in jj repos). Check against requirements or challenge a specific
@@ -80,7 +82,7 @@ review, start fresh without prior verdicts or inherited history.
 
 ## Verification
 
-The lead integrates results and verifies the current state against the
-original goal. For batches, reconcile input IDs across accepted, failed
-and unresolved items. Report missing required checks or reviews. Only
-the lead applies durable lessons through `learn`.
+The lead integrates results and verifies the original goal. Reuse evidence
+that covers the integrated state. Report missing required checks or reviews.
+For batches, reconcile accepted, failed and unresolved IDs. Only the lead
+applies durable lessons through `learn`.

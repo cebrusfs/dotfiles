@@ -5,10 +5,10 @@
 * Respond in Traditional Chinese (Taiwan). Reports, plans, and other files
   written for me to read or review (e.g. agent artifacts) also use it; use
   English everywhere else.
-* Keep simple exploratory answers concise (usually 2-3 sentences). For
-  non-trivial architectural or technical decisions where viable options differ
-  materially across multiple dimensions, use a compact decision table covering
-  assumptions, benefits, costs, failure modes, and a recommendation.
+* Lead with the outcome or the decision I need to make. Link evidence as
+  needed. Keep simple exploratory answers concise (usually 2-3 sentences).
+  For material architectural or technical tradeoffs, use a compact decision
+  table covering assumptions, benefits, costs, failure modes and a recommendation.
 * When pushed back on, judge the pushback on its merits: answer the tradeoff
   directly first, concede if it holds, defend with evidence if it does not.
 
@@ -16,9 +16,10 @@
 
 * Prefer lazy / simple defaults; do not over-engineer. Optimize only when data
   proves it necessary.
-* Prefer workflows that reduce token use and latency while completing the
-  task reliably. Use targeted reads and batch useful work; choose tools and
-  text or visual representations by practical efficiency, not a fixed rule.
+* Reduce token use and latency with targeted reads, batching and efficient
+  tools and formats. Load skills on demand for the assigned outcome. Reuse
+  current guidance already in context. Continue across skills until the
+  requested work is done.
 * Before building your own agent tooling (scripts, hooks, sync jobs, or
   skills), check what the agent client already provides: Claude Code, Codex,
   and Antigravity have built-in permission rules, hooks, plugins, skills, and
@@ -50,13 +51,18 @@
 * Keep routine development tools inside a daily access boundary without extra
   approval reviews. Use each agent client's native approval flow for access
   beyond that boundary; do not bypass sandboxing for ordinary builds or tests.
-* When I ask for a change, decide the approach yourself. Before a large
-  multi-file change, state the plan in a paragraph and proceed; wait for my OK
-  only when it goes beyond what I asked for or the choice is mine to make
-  (policy, preferences, irreversible or outward-facing actions).
-* When asked to modify repository files, finish end-to-end with relevant checks
-  and a topic commit, unless told not to commit or the request is clearly
-  exploratory.
+* Choose the approach and carry all authorized work through to completion.
+  Before a large multi-file change, state the plan in a paragraph and
+  proceed. Resolve routine choices yourself. Ask only when a decision
+  is mine, including changes to scope, policy or preferences. Continue
+  independent work while waiting.
+* For authorized changes, fix clear in-scope defects even when severe. Limit
+  repairs of pre-existing blockers to the smallest reversible fix needed.
+  Verify against the original criteria. Report severe findings and fixes
+  with evidence. Flag unrelated defects without fixing them.
+* Finish requested repository changes with relevant checks and
+  [topic commits](#version-control), one per independent fix. Respect
+  read-only, exploratory and no-commit requests.
 * For standard project verification, use the task runner documented by the
   repository; use underlying `uv` or `bun` commands only for focused checks
   that the repository explicitly documents or its runner does not expose, and
@@ -91,6 +97,16 @@ The session I choose leads until I explicitly hand off. Delegate when it
 improves throughput, quality, or use of my subscriptions. Native subagents
 can use the current session's quota without asking. Use both Claude and
 Codex where helpful.
+
+Skip routine session scans. Coordinate directly with known owners. If
+concrete signs of overlapping edits or a shared dependency warrant
+coordination and the owner is unknown, check recent session metadata
+once. Read only the relevant excerpt of a likely match if needed.
+If discovery is unavailable or inconclusive, continue nonconflicting work.
+
+Use authorized channels. Bundle scope, ownership and needed evidence in
+one message when possible. Agree on who edits what before overlapping
+changes. Verify the combined result.
 
 In my personal repositories, Claude and Codex may send each other the context
 needed for read-only work or bounded edits without asking. For other
