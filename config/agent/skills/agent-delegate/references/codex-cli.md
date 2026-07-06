@@ -16,8 +16,11 @@ For a fresh native subagent, set `fork_turns` to `"none"` and supply both
 accepts neither override. Fork only when shared history is necessary, in
 scope and compatible with the worker's model, tools and budget.
 
-As lead, start new sessions on Sol medium while Codex quota is short, and
-keep Astra threads concise to avoid long-context surcharges.
+A finished subagent does not restart a lead whose turn has ended. While
+results are outstanding, keep the turn open with bounded `wait_agent` calls.
+Each returns on the first message from any agent, so questions arrive early
+([0.180.0 source](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/core/src/agent/control/completion.rs#L122),
+read 2026-12-26).
 
 ### Read-only review
 

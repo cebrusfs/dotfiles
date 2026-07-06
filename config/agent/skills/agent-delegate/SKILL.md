@@ -166,7 +166,8 @@ while the lead does not edit.
 
 Run independent work in the background. Let the host or a script wait.
 Bound waits. Wake the lead for decisions, unresolved failures and batch
-completion. Never poll with a model.
+completion. Never poll with a model. End your turn with work outstanding only
+if the host wakes you when it finishes.
 
 Use a fresh private directory under `$TMPDIR` per CLI run. Track scope,
 workspace, base and session ID. Resume a stopped worker by exact ID with
