@@ -57,3 +57,21 @@ References:
 - <https://github.com/ghostty-org/ghostty/discussions/12038>
 - <https://ghostty.org/docs/help/terminfo>
 - <https://ghostty.org/docs/features/shell-integration>
+
+## TODO — Keep iTerm2 preferences local
+
+This can proceed independently of the Ghostty pilot.
+
+- [ ] [Export all settings and data](https://iterm2.com/documentation-preferences-general.html#settings)
+  to a private location outside the repo. Back up the current plist there too.
+- [ ] Switch **Save changes** to **Manually**, then disable **Load settings
+  from a custom folder or URL**. Restart iTerm2 and verify local settings.
+- [ ] Create a [Dynamic Profile](https://iterm2.com/documentation-dynamic-profiles.html)
+  in `config/iterm2/profile.json` with a unique `Guid` and a `Name`. Include only
+  portable settings such as fonts, colors, scrollback, and Option key behavior.
+  Keep triggers, prompts, and session data local.
+- [ ] Use dotbot to link just that file into
+  `~/Library/Application Support/iTerm2/DynamicProfiles/`. Select the profile
+  and verify appearance, keyboard shortcuts, and `tmux -CC` after a restart.
+- [ ] Confirm settings changes no longer write to the repo before removing
+  `config/iterm2/com.googlecode.iterm2.plist` from version control.
