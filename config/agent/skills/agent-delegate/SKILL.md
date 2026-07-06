@@ -23,34 +23,29 @@ and compatible with the worker's model and tools.
 
 ## Routes
 
-- Prefer native workers for host-specific tools or shared context.
-  Antigravity's native route remains unverified.
-- Weigh task fit and handoff cost. Check
-  [plan limits](references/plan-limits.md) only if capacity or reset times
-  could change the choice. Ignore stale or missing data. Reserve capacity
-  for integration. Never spend extra to equalize usage.
-- For an authorized external worker, follow the target's
-  [Codex CLI](references/codex-cli.md) or [Claude CLI](references/claude-cli.md)
-  recipe. Check the login method first. If the route needs separate billing
-  or is unavailable, choose an authorized alternative or work inline.
+- Prefer native workers for shared context or host tools. In Claude Code,
+  consider a [workflow](https://code.claude.com/docs/en/workflows) when
+  coordinating a large batch would crowd the lead's context.
+- Cross providers when task fit, independent judgment or capacity justifies
+  the handoff. Check [plan limits](references/plan-limits.md) only when
+  they could change the decision. Reserve room for integration. Never spend
+  extra to balance usage.
+- For an authorized [Codex CLI](references/codex-cli.md) or
+  [Claude CLI](references/claude-cli.md) worker, verify subscription login.
+  Reuse recent evidence in the same session and launch environment. Recheck
+  after account or environment changes or auth errors. If uncertain or
+  separately billed, use an authorized alternative or work inline.
 
 ## Model selection
 
-| Work | Codex model and effort | Claude alias |
-|---|---|---|
-| Simple extraction only | `gpt-6-luna` low | `haiku` |
-| Other clear, checkable batches (e.g. labeling, fixture edits) | `gpt-6-luna` high | `haiku` |
-| Bounded implementation, research, fact checks | `gpt-6.2-sol` medium | `sonnet` |
-| Independent review or second opinion | `gpt-6.2-sol` xhigh | `opus` |
-| Beyond Sol (e.g. a cross-service investigation) | `gpt-6.3-astra` explicit effort | — |
+Prefer `gpt-6.2-sol` medium or `sonnet` for routine work. For independent
+review, favor Sol xhigh or `opus`. Use `gpt-6.3-astra` when the task exceeds
+Sol's capabilities. Choose supported settings for the task. Specify effort
+when it matters, especially when changing models.
 
-Check the running client's selectors. Set the model and any listed effort
-explicitly where supported. An alias alone does not specify effort.
-Keep ambiguous decisions and reviews off Luna and Haiku.
-
-Compare cost per accepted result on equivalent tasks before claiming
-savings. Use lead and worker reports including context, retries and
-verification. Count shared totals once. Missing usage is unknown.
+The lead may choose `gpt-6-luna` or `haiku` only for very large batches
+with automated acceptance checks for every item. Keep judgment calls and
+reviews on the standard routes.
 
 ## Handoff
 
@@ -70,8 +65,9 @@ or counterexamples to a specific assumption.
 
 ## Run and recover
 
-- Keep sandbox and approval controls in force. Workers cannot expand their
-  authority. Use [separate verified workspaces](../jj/references/workspaces.md)
+- Workers cannot expand their authority. Enforce access limits with native
+  controls. A brief alone cannot enforce read-only access.
+  Use [separate verified workspaces](../jj/references/workspaces.md)
   for concurrent writers, even on disjoint files. One writer may use the
   lead's checkout while the lead does not edit.
 - Wait for dependencies. Run independent work in the background. Give

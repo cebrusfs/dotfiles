@@ -1,10 +1,12 @@
 # Model selection research
 
-Maintenance notes for the [task table](../SKILL.md#model-selection).
-Update this snapshot in place when reviewing the table. Use file history for
+Maintenance notes for [model selection](../SKILL.md#model-selection).
+Update this snapshot in place when reviewing routing. Use file history for
 earlier reviews. Keep research metadata and sources out of the runtime prompt.
-When proposing changes, record the model, effort and acceptance check for
-repeated results on comparable tasks.
+Compare cost per accepted result across repeated equivalent tasks. Record
+the model, effort and acceptance check. Count lead and worker context,
+retries and verification, including shared totals only once. Missing usage
+is unknown.
 
 | Last reviewed | Researcher | Scope |
 |---|---|---|
@@ -19,7 +21,7 @@ repeated results on comparable tasks.
   [subagent guide](https://learn.chatgpt.com/docs/agent-configuration/subagents)
   suggests starting explicit Luna workers at high. It uses GPT-6.2 Sol for
   routine tool use and GPT-6.3 Astra for investigations spanning services.
-  The extraction cutoff and review effort are local choices.
+  The batch exception and review effort are local choices.
 - Claude Code's [model guide](https://code.claude.com/docs/en/model-config)
   distinguishes simple Haiku tasks, bounded Sonnet work and complex Opus
   work. Aliases vary by provider. The reviewed Anthropic API defaults were
@@ -47,7 +49,7 @@ These are user reports. The costs and outcomes depend on the workload.
 
 The native model list and `codex debug models` (CLI 0.177.1) included the
 selected models and efforts. The bundled offline catalog omitted GPT-6.3
-Astra. A fresh `gpt-6-luna` high worker applied the table correctly to
-seven hypothetical cases, including extraction, a sequential batch and a
-direct tool call. This checks instruction clarity only. No Claude inference,
-paired task benchmark or subscription savings measurement was performed.
+Astra. In a synthetic six-item batch on 2026-12-13, `gpt-6-luna` high
+identified both missing labels but returned an inconsistent completion
+count. This illustrates the value of independent checks. One example
+cannot establish a model's error rate or relative cost.

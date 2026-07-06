@@ -44,7 +44,7 @@ A fresh scan picked it up. Use a new session to verify changes to the linked
 tree before diagnosing a missing skill.
 
 For delegation maintenance, see the [model selection research](../config/agent/skills/agent-delegate/references/model-research.md).
-The skill loads the task table without importing the research notes.
+The lead chooses the worker model for the task. Research notes load on demand.
 
 ### One-time migration
 
