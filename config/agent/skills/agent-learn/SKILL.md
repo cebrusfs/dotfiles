@@ -41,7 +41,8 @@ already allowed; policy changes what is allowed, required, or always loaded.
 - **Propose first** for model routing changes beyond the worker preferences
   below. Also propose changes to safety, permissions, sandboxing, approvals,
   thresholds or ceilings, new policy, restructuring of always-loaded
-  guidance and changes with unclear scope.
+  guidance and changes with unclear scope. Apply independent permitted
+  edits, then propose the rest once as one unapplied diff.
 - **Never** turn one-offs into policy, save secrets or private, corp or
   personal details, or bypass a repository's checks or VCS protections.
 
