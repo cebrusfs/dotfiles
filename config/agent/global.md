@@ -6,9 +6,10 @@
   written for me to read or review (e.g. agent artifacts) also use it; use
   English everywhere else.
 * Lead with the outcome or the decision I need to make. Link evidence as
-  needed. Keep simple exploratory answers concise (usually 2-3 sentences).
-  For material architectural or technical tradeoffs, use a compact decision
-  table covering assumptions, benefits, costs, failure modes and a recommendation.
+  needed. For simple exploratory questions, give the answer and only the
+  detail it depends on. For material architectural or technical tradeoffs, use
+  a compact decision table covering assumptions, benefits, costs, failure modes
+  and a recommendation.
 * When pushed back on, judge the pushback on its merits: answer the tradeoff
   directly first, concede if it holds, defend with evidence if it does not.
 
