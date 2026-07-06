@@ -512,10 +512,14 @@ Choose `my-infra` **before the first message** in a new desktop chat or run
 with `mise run sync:codex:check` after changing desktop presets.
 
 The [profile](../config/agent/codex/config.toml) [extends `my-default`](https://learn.chatgpt.com/docs/permissions).
-Both profiles share workspace rules, development tools, Git configuration
-and build caches. On macOS, Git needs read access to `~/.config` to follow
-the directory link and to both linked configuration files. This also makes
-other files under `~/.config` readable, including any credentials stored there.
+`my-default` owns everything both profiles need: workspace rules, development
+tools, Git and jj configuration, skills, plugin files and build caches. Add
+shared access there by name, even where its broad read already covers the path,
+so `my-infra` inherits it and lists only its own differences.
+
+On macOS, Git needs read access to `~/.config` to follow the directory link
+and to both linked configuration files. This also makes other files under
+`~/.config` readable, including any credentials stored there.
 
 In `my-infra`, empty tables clear inherited rules. Replace the broad `:root`
 read with `:minimal` and disable the whole Cargo root before clearing the

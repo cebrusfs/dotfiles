@@ -36,6 +36,12 @@ extends = ":workspace"
 "~/.config" = "read"
 "~/.config/git/config" = "read"
 "~/.config/git/themes.gitconfig" = "read"
+# Without the jj config, commits lose their committer identity.
+"~/.config/jj" = "read"
+# Skills resolve through a symlink, so name its parent and its target.
+"~/.agents/skills" = "read"
+"~/.agents/skills/dotfiles" = "read"
+"~/.codex/plugins/cache" = "read"
 
 # Tool processes do not need raw login material for routine local development.
 "~/.ssh" = "deny"

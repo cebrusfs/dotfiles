@@ -226,14 +226,15 @@ class ConfigSyncTests(unittest.TestCase):
         }
         self.assertEqual({p for p, mode in profile["filesystem"].items() if mode == "deny"}, blocked)
 
-    def test_infra_inherits_git_and_workspace_rules_from_daily(self) -> None:
+    def test_infra_inherits_shared_reads_and_workspace_rules_from_daily(self) -> None:
         profiles = tomllib.loads(sync.build_synced_config(SOURCE, self.target))["permissions"]
         daily = profiles["my-default"]["filesystem"]
         infra = profiles["my-infra"]
         self.assertEqual(infra["extends"], "my-default")
         for path in (
             "/opt/homebrew/etc/gitconfig", "~/.config", "~/.config/git/config",
-            "~/.config/git/themes.gitconfig",
+            "~/.config/git/themes.gitconfig", "~/.config/jj", "~/.agents/skills",
+            "~/.agents/skills/dotfiles", "~/.codex/plugins/cache",
         ):
             self.assertEqual(daily[path], "read")
             self.assertNotIn(path, infra["filesystem"])
