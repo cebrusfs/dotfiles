@@ -127,8 +127,20 @@ ASK_SUBCOMMANDS: dict[tuple[str, str], str] = {
         "remote",
     ): "Configuring jj Git remotes (`jj git remote`) needs explicit user confirmation.",
 }
-# Shell control operators, including forms glued to neighboring tokens.
-OPERATOR_RE = re.compile(r"(?:&&|\|\||[;|&()\n])")
+# Shell control operators separating simple commands when unquoted.
+OPERATOR_CHARS = ";|&()\n"
+SHELL_KEYWORDS = {
+    "if",
+    "then",
+    "elif",
+    "else",
+    "while",
+    "until",
+    "do",
+    "!",
+    "{",
+    "time",
+}
 VAR_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 SHELL_NAMES = {"sh", "bash", "zsh", "dash", "ksh", "fish"}
 MAX_NESTING = 4
@@ -147,20 +159,29 @@ def hook_string(data: dict[str, Any], *paths: tuple[str, ...]) -> str:
     return ""
 
 
-def explode_segments(tokens: list[str]) -> list[list[str]]:
-    """Split a token stream into simple-command segments, honoring operators
-    even when quoting glued them to a word (e.g. `true&&jj`)."""
+def split_commands(command: str) -> list[list[str]]:
+    """Split a shell command into simple commands.
+
+    Unquoted operators and newlines separate commands. Quoted ones stay in
+    their word so nested scripts like `bash -c 'a && b'` reach the recursive
+    scan intact.
+    """
+    joined = command.replace("\\\n", " ")
+    lexer = shlex.shlex(joined, posix=True, punctuation_chars=OPERATOR_CHARS)
+    lexer.whitespace = " \t\r"
+    lexer.whitespace_split = True
+    lexer.commenters = ""
+    try:
+        tokens = list(lexer)
+    except ValueError:
+        # Unparseable quoting: keep scanning rather than silently allowing.
+        tokens = re.sub(r"[;|&()\n]+", " ; ", joined).split()
     segments: list[list[str]] = [[]]
     for token in tokens:
-        pieces = OPERATOR_RE.split(token)
-        if len(pieces) == 1:
+        if token and not token.strip(OPERATOR_CHARS):
+            segments.append([])
+        else:
             segments[-1].append(token)
-            continue
-        for index, piece in enumerate(pieces):
-            if index and segments[-1]:
-                segments.append([])
-            if piece:
-                segments[-1].append(piece)
     return [segment for segment in segments if segment]
 
 
@@ -169,7 +190,7 @@ def skip_wrappers(segment: list[str]) -> int:
     index = 0
     while index < len(segment):
         token = segment[index]
-        if VAR_ASSIGN_RE.match(token):
+        if VAR_ASSIGN_RE.match(token) or token in SHELL_KEYWORDS:
             index += 1
             continue
         base = token.rsplit("/", 1)[-1]
@@ -576,15 +597,8 @@ def scan_git_args(args: list[str]) -> tuple[str, str]:
 def evaluate_command(command: str, depth: int = 0, cwd: str = "") -> tuple[str, str]:
     if depth > MAX_NESTING:
         return ("", "")
-    try:
-        tokens = shlex.split(command, posix=True)
-    except ValueError:
-        # Unparseable quoting: fall back to whitespace tokens and keep scanning
-        # rather than silently allowing.
-        tokens = command.split()
-
     pending_ask: tuple[str, str] = ("", "")
-    for segment in explode_segments(tokens):
+    for segment in split_commands(command):
         cmd_index = skip_wrappers(segment)
         if cmd_index >= len(segment):
             continue

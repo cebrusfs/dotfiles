@@ -84,6 +84,16 @@ class BlocksIgnoreImmutable(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(check(command), 2)
 
+    def test_multiline_and_compound_nested_commands(self) -> None:
+        for command in (
+            "cd repo\ngit push --force origin main",
+            "git push \\\n  --force origin main",
+            "bash -c 'cd repo && git push --force origin main'",
+            "if true; then git push --force origin main; fi",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(check(command), 2)
+
     def test_help_is_not_an_exemption(self) -> None:
         for command in (
             "jj rebase --ignore-immutable --help",
@@ -297,6 +307,7 @@ class AllowsSafeCommands(unittest.TestCase):
             "rg 'jj op restore' config/agent",
             "git commit -m 'antigravity: enforce jj git push in hook'",
             "git commit -m 'git push --force'",
+            'echo "hello\ngit push --force"',
         ):
             with self.subTest(command=command):
                 self.assertEqual(check(command), 0)
