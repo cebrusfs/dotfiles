@@ -1,8 +1,9 @@
 # Claude Code CLI worker
 
 Use a trusted directory. Print mode skips the trust dialog and may load
-project instructions and hooks. Check `claude auth status` for a Claude plan
-login in the launch environment. API keys and provider settings can take
+project instructions and hooks. Use `claude auth status` when plan login
+needs verification. Avoid [`--bare`](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)
+because it skips claude.ai login. API keys and provider settings can take
 precedence. Plan limits and usage credits still apply. See [authentication
 precedence](https://code.claude.com/docs/en/authentication#authentication-precedence)
 and [plan usage](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan).
@@ -36,8 +37,9 @@ existing permissions for the named files before dispatch. `dontAsk` denies
 calls needing a prompt. If the CLI lacks access, return the gap or use an
 authorized native worker. Keep the write set in the brief.
 
-The outer sandbox can also block login or network access. Use the host's
-normal approval flow for that invocation or another authorized route.
+The outer sandbox can block login, network access or session storage.
+Use the host's native review for that invocation or another authorized
+route. Check for partial results before retrying.
 
 ## Report and resume
 
@@ -50,6 +52,10 @@ jq -e 'select(.type == "result" and .subtype == "success" and
     .is_error == false and .num_turns > 0 and (.result | strings | test("\\S"))) |
     {session_id, result}' "$dir/result.json"
 ```
+
+For automated batch checks, pass [`--json-schema`](https://code.claude.com/docs/en/headless)
+with the schema as JSON. Require a successful result with `structured_output`
+in place of the text check above and reconcile its IDs against the input.
 
 For cost comparisons, include error results too. Since Claude Code 2.1.277,
 [resumed totals](https://code.claude.com/docs/en/agent-sdk/cost-tracking#accumulate-costs-across-multiple-calls)

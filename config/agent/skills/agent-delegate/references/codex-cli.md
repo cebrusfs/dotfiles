@@ -2,9 +2,10 @@
 
 ## Launch
 
-Check `codex login status` for ChatGPT sign-in. Set `model` and `effort`
-from [Model selection](../SKILL.md#model-selection). When checking the
-catalog, filter `codex debug models` to the selected slug and efforts.
+Use the login evidence from a [limits check](plan-limits.md#codex) when
+available. For login alone, `codex login status` can confirm ChatGPT sign-in.
+Set `model` and `effort` from [Model selection](../SKILL.md#model-selection).
+If needed, filter `codex debug models` to the selected slug and efforts.
 Set `repo` to the trusted, verified workspace. Put the
 [worker brief](../SKILL.md#handoff) in `$dir/brief.md`. Use absolute paths.
 
@@ -24,14 +25,19 @@ cd "${repo:?set the repository path}" &&
   `-a` and `--search` do not reliably configure `exec`.
   `--strict-config` fails fast on an unknown config key.
 - `-` reads the brief from stdin. Say in the brief that the final message is
-  the deliverable.
+  the deliverable. For automated batch checks, add
+  [`--output-schema <path>`](https://learn.chatgpt.com/docs/non-interactive-mode)
+  to `exec` and validate the final JSON against the input IDs.
 - `:read-only` restricts sandboxed commands. Separately approved commands,
   hooks and tools can have different access. For a bounded write set select
   `default_permissions="workspace-tool-caches"`, the profile described in
   [agent-config.md](../../../../../docs/agent-config.md#codex-permission-posture),
   and name the write set in the brief.
-- If Claude's Bash sandbox blocks Codex login access, use the host's native
-  approval flow for that invocation. Keep the worker's own profile in place.
+- For a network-only denial in Claude Auto mode, request the specific host
+  via Bash's [`allowed_domains`](https://code.claude.com/docs/en/sandbox-reference#new-hosts-and-unsandboxed-commands-by-permission-mode).
+  If the outer sandbox blocks Codex authentication, state or startup, use
+  native review for that invocation only. Keep the worker's restrictions.
+  Inspect existing events and output before retrying to avoid duplicate work.
 - In a verified jj workspace without a colocated `.git`, add
   `--skip-git-repo-check` after `exec` or `exec resume`.
 
@@ -68,6 +74,7 @@ the explicit settings, model and `AGENT_DELEGATE_WORKER=1` prefix. It skips
 the optional commit reminder for this invocation only. Use a new `dir` for
 the follow-up brief and outputs.
 
-Verified 2026-12-13 with codex-cli 0.177.4 on a text-only batch and
-follow-up. The 0.177.1 local fixture checked approval and sandbox settings
-on launch and resume (2026-12-12). Live tool access remains unverified.
+Verified 2026-12-13 with Claude Code 2.1.346 leading codex-cli 0.177.4.
+A text-only follow-up retained the thread ID and recalled a value present
+only in the initial brief. The 0.177.1 fixture checked sandbox and approval
+settings (2026-12-12). Worker access to repository tools remains unverified.
