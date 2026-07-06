@@ -527,15 +527,18 @@ above. It allows GitHub and package distribution hosts for downloads,
 `api.anthropic.com` for Claude Code requests and `platform.claude.com` for
 [OAuth refresh](https://code.claude.com/docs/en/network-config#network-access-requirements).
 The same profile allows individual Google hosts for Antigravity sign-in,
-account lookup and [model requests](https://antigravity.google/docs/business/networking/).
+account lookup (including the profile photo), quota checks and
+[model requests](https://antigravity.google/docs/business/networking/).
 Every command using this profile can reach the listed hosts. The proxy
-cannot limit a host grant to one CLI or API path.
+cannot limit a host grant to one CLI or API path. A worker's own sandbox
+can further restrict its tools, but it cannot allow a host that the
+outer proxy blocks.
 
 After syncing new hosts, verify them in a fresh Codex session. A running
 thread and its subagents can retain the earlier network policy. Follow
-the [Antigravity worker recipe](../config/agent/skills/agent-delegate/references/antigravity-cli.md)
-to test a model turn and resume. Login and quota checks alone do not
-exercise every request made during worker startup.
+the [on-demand ACP recipe](../config/agent/skills/agent-delegate/references/antigravity-cli.md#on-demand-acp)
+to test a model turn and resume in separate processes. Login and quota
+checks alone do not exercise every request made during worker startup.
 
 Claude Code also creates and removes `~/.claude/.oauth_refresh.lock` during
 refresh. Keep it out of the writable roots. On macOS,

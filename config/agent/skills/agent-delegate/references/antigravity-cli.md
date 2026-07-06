@@ -1,5 +1,11 @@
 # Antigravity CLI worker
 
+Start one `agy` process per assigned turn. Wait for it to exit, then
+resume by exact ID in a fresh process only when needed. Never start a
+resident service for delegation. Use [on-demand ACP](#on-demand-acp) in
+Codex's daily profile and [print mode](#print-mode) where it can run
+and save the conversation.
+
 ## Before launch
 
 Check `agy login --status` and confirm the selected model uses included
@@ -16,22 +22,9 @@ add `--effort` with a supported level.
 
 Put the [handoff](../SKILL.md#handoff) and all inputs in `$dir/brief.md`.
 Use a separate empty trusted directory as `workdir`. Both paths must be
-absolute. Send one JSON message on stdin to keep the brief out of the
-process arguments. This example disables credit overages and denies file,
-shell, MCP and URL actions for this invocation.
-
-```bash
-cd "${workdir:?set the worker directory}" &&
-    jq -Rsec 'select(test("\\S")) | {event:"user", message:{content:.}}' \
-        "${dir:?set the brief directory}/brief.md" >"$dir/input.jsonl" &&
-    AGENT_DELEGATE_WORKER=1 agy --model "${model:?select a worker model}" \
-        --input-format stream-json --output-format stream-json \
-        --print-timeout 10m --disable-slash-commands --sandbox \
-        --settings '{"useG1Credits":false,"permissions":{"deny":[
-            "read_file(*)","write_file(*)","command(*)","mcp(*)",
-            "read_url(*)","execute_url(*)"]}}' \
-        <"$dir/input.jsonl" >"$dir/events.jsonl" 2>"$dir/stderr.log"
-```
+absolute. Keep the brief off the command line. Skip the worker's
+[background update check](https://antigravity.google/docs/cli/troubleshooting/)
+with `AGY_CLI_DISABLE_AUTO_UPDATE=true`.
 
 For repository access, use a verified workspace and preserve existing
 [permission restrictions](../../../../../docs/agent-config.md#antigravity-permissions).
@@ -40,25 +33,102 @@ enforce read-only access and `--sandbox` covers terminal commands. If the
 available controls cannot enforce the scope, send a self-contained brief
 or choose another route.
 
-## Report and resume
+## Print mode
 
-Require exit zero and a successful final result. Check stderr and compare
-`init.model`, when reported, with the requested model before accepting
-the work. Tool denials can still produce exit zero and `SUCCESS`.
+Send one JSON message on stdin. This example disables credit overages
+and denies file, shell, MCP and URL actions for this invocation.
 
 ```bash
-jq -ne 'last(inputs) | select(.event == "result") | .result |
-    select(.status == "SUCCESS" and (.denied_actions // [] | length) == 0 and
+cd "${workdir:?set the worker directory}" &&
+    jq -Rsec 'select(test("\\S")) | {event:"user", message:{content:.}}' \
+        "${dir:?set the brief directory}/brief.md" >"$dir/input.jsonl" &&
+    AGENT_DELEGATE_WORKER=1 AGY_CLI_DISABLE_AUTO_UPDATE=true \
+        agy --no-server --model "${model:?select a worker model}" \
+        --log-file "$dir/agy.log" \
+        --input-format stream-json --output-format stream-json \
+        --print-timeout 10m --disable-slash-commands --sandbox \
+        --settings '{"useG1Credits":false,"permissions":{"deny":[
+            "read_file(*)","write_file(*)","command(*)","mcp(*)",
+            "read_url(*)","execute_url(*)"]}}' \
+        <"$dir/input.jsonl" >"$dir/events.jsonl" 2>"$dir/stderr.log"
+```
+
+### Report and resume
+
+Require exit zero, the requested model and a successful final result for
+the same conversation. Check stderr. Tool denials can still produce exit
+zero and `SUCCESS`.
+
+```bash
+jq -ne --arg model "${model:?select a worker model}" '
+    first(inputs) as $start |
+    select($start.event == "init" and $start.init.model == $model) |
+    last(inputs) | select(.event == "result") | .result |
+    select((.conversation_id | strings | length > 0) and
+        .conversation_id == $start.conversation_id and
+        .status == "SUCCESS" and (.denied_actions // [] | length) == 0 and
         (.response | strings | test("\\S"))) |
     {conversation_id, response}' "$dir/events.jsonl"
 ```
 
 For an in-scope follow-up, add `--conversation "${conversation_id:?missing ID}"`
-using the returned ID. Keep the same workspace, model, effort, worker
-prefix and all restrictions. Session settings expire on exit. Send only
-the delta in a fresh `dir`. Avoid `--continue`.
+using the returned ID. Verify the new result still identifies that session.
+Keep the same workspace, model, effort, environment and restrictions.
+Session settings expire on exit. Send only the delta in a fresh `dir`.
+Avoid `--continue`.
 
-See the [local runtime checks](../../../../../docs/antigravity-cli-verification.md)
+## On-demand ACP
+
+Under the [Codex daily profile](../../../../../docs/agent-config.md#codex-permission-posture),
+print mode can stop after `init` on a request to `play.googleapis.com`.
+Use [Antigravity ACP](https://antigravity.google/docs/ide/extensions/acp/)
+over private stdin and stdout pipes. The per-process telemetry flag
+leaves account settings alone.
+
+For a self-contained task, use a private absolute `state` directory under
+`$TMPDIR` to keep the conversation between turns. A separate Gemini root
+can omit local settings and hooks. Use it only where the task permits
+isolated state. Keep repository work under its normal controls.
+
+```sh
+cd "${workdir:?set the worker directory}" &&
+    AGENT_DELEGATE_WORKER=1 AGY_CLI_DISABLE_AUTO_UPDATE=true \
+        agy --model "${model:?select a worker model}" \
+        --settings '{"useG1Credits":false,"permissions":{"deny":[
+            "read_file(*)","write_file(*)","command(*)","mcp(*)",
+            "read_url(*)","execute_url(*)"]}}' \
+        acp --disable-telemetry --sandbox \
+        --gemini-dir "${state:?set the private session directory}" \
+        --app-data-dir antigravity-cli --log-file "${dir:?set the turn directory}/agy.log"
+```
+
+Use newline-delimited JSON-RPC 2.0 with a bounded timeout. Wait for each
+matching response and handle notifications between replies.
+
+1. `initialize` with `protocolVersion: 1` and `clientCapabilities: {}`.
+   [Create a session](https://agentclientprotocol.com/protocol/v1/session-setup)
+   with `session/new`, absolute `cwd` and `mcpServers: []`. Save `sessionId`.
+   On follow-up, reuse the state and workspace. Check that `initialize`
+   advertises `agentCapabilities.sessionCapabilities.resume`, then call
+   `session/resume` with the same parameters plus that ID.
+2. Before **each** prompt, use the returned
+   [config options](https://agentclientprotocol.com/protocol/v1/session-config-options).
+   Call `session/set_config_option` with `sessionId`, `configId` and `value`
+   for `model`, then `thought_level` when offered. Verify both
+   `currentValue` fields against the requested slug. Stop on a mismatch.
+   With `agy 1.6.1`, both new and resumed sessions initially reported Neon
+   High despite `--model gemini-4-carbon-medium`. Setting `gemini-4-carbon`
+   then `medium` selected Carbon Medium on both turns.
+3. Send `session/prompt` with `sessionId` and one text block in `prompt`.
+   Send only the delta on resume. For this review, cancel permission
+   requests and reject tool use. Do not assume ACP honors print settings.
+   Collect `agent_message_chunk` text for this session, check for model
+   changes and require a nonempty reply and `stopReason: end_turn`.
+4. Close stdin on every path and wait for exit. Require exit zero.
+   In the 2026-12-19 test, a fresh process recalled a random marker
+   omitted from the follow-up and `agy server status` remained `inactive`.
+
+See the [print mode checks](../../../../../docs/antigravity-cli-verification.md)
 for `agy 1.6.0`. Checked `agy --help` on 1.6.1 and the
 [headless protocol](https://antigravity.google/docs/cli/headless/),
 [settings](https://antigravity.google/docs/cli/reference/) and
