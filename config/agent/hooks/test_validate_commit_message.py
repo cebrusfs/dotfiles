@@ -16,11 +16,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-HOOK_DIR = Path(__file__).resolve().parent
-DOTFILES_ROOT = Path(__file__).resolve().parents[3]
-VALIDATOR = HOOK_DIR / "validate-commit-message.py"
-CLAUDE_CONFIG = DOTFILES_ROOT / "config/agent/claude/settings.json"
-CODEX_HOOKS = DOTFILES_ROOT / "config/agent/codex/hooks.json"
+# Projects can vendor this suite next to the hook or under hooks/tests/.
+VALIDATOR = Path(__file__).resolve().with_name("validate-commit-message.py")
+if VALIDATOR.parent.name == "tests" and not VALIDATOR.is_file():
+    VALIDATOR = VALIDATOR.parent.parent / VALIDATOR.name
 
 _SPEC = importlib.util.spec_from_file_location("validate_commit_message", VALIDATOR)
 assert _SPEC and _SPEC.loader
@@ -261,19 +260,6 @@ class MessageValidationTests(unittest.TestCase):
         ):
             with self.subTest(command=command):
                 self.assertEqual(check(command), 0)
-
-
-class AdapterTests(unittest.TestCase):
-    def test_global_adapters_invoke_the_renamed_validator(self) -> None:
-        expected_path = "$HOME/.dotfiles/config/agent/hooks/validate-commit-message.py"
-        claude = json.loads(CLAUDE_CONFIG.read_text(encoding="utf-8"))
-        codex = json.loads(CODEX_HOOKS.read_text(encoding="utf-8"))
-
-        claude_command = claude["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
-        codex_command = codex["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
-
-        for command in (claude_command, codex_command):
-            self.assertIn(expected_path, command)
 
 
 if __name__ == "__main__":
