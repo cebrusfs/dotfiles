@@ -36,8 +36,29 @@ function dotbot_init() {
     echo ""
 }
 
+# Dotbot replaces ~/.ssh/authorized_keys, which cloud hosts create as a regular
+# file. Refuse if none of its keys are in the repo copy, since that would lock
+# out whoever is logged in.
+function check_authorized_keys() {
+    local current="$HOME/.ssh/authorized_keys" repo="${BASEDIR}/config/ssh/authorized_keys"
+    local key
+
+    if [[ -L "$current" || ! -s "$current" ]]; then
+        return 0
+    fi
+
+    while IFS= read -r key; do
+        if grep -qF -- "$key" "$repo"; then
+            return 0
+        fi
+    done < <(grep -v '^[[:space:]]*#' "$current" | grep -oE 'AAAA[A-Za-z0-9+/=]+')
+
+    error "No key in $current is in config/ssh/authorized_keys. Add yours there or remove the file, then rerun."
+}
+
 # Phase 1: Set up symlinks using Dotbot
 function dotbot_main() {
+    check_authorized_keys
     dotbot_init
     dotbot_install "$@"
 }
@@ -54,6 +75,8 @@ function os_packages_main() {
     elif is_linux; then
         linux_install zsh
         linux_install vim
+        # The ssh config opens tmux on login for some hosts.
+        linux_install tmux
     else
         error "Unknown OSTYPE: $OSTYPE"
     fi
@@ -103,9 +126,24 @@ function vim_plugins_main() {
 
 # Phase 5: Ensure Zsh is the default shell
 function zsh_setup_main() {
-    if [[ "$SHELL" != *zsh ]]; then
-        log "Current shell is not zsh, switch default shell to zsh"
-        chsh -s "$(which zsh)"
+    local zsh_path
+
+    if [[ "$SHELL" == *zsh ]]; then
+        return 0
+    fi
+    if ! zsh_path="$(command -v zsh)"; then
+        warn "zsh is not installed, keeping $SHELL as the default shell"
+        return 0
+    fi
+
+    log "Current shell is not zsh, switch default shell to zsh"
+    # Cloud users have no password, so plain chsh cannot authenticate them.
+    if is_linux && has_root; then
+        as_root chsh -s "$zsh_path" "$(id -un)" || warn "Could not change the default shell"
+    elif [[ -t 0 ]]; then
+        chsh -s "$zsh_path" || warn "Could not change the default shell"
+    else
+        warn "Run this to change the default shell: chsh -s $zsh_path"
     fi
 }
 
@@ -132,11 +170,12 @@ function main() {
     zsh_setup_main
 
     print_stage "Installation Completed Successfully! 🎉"
+    report_missing_packages
 
     popd >/dev/null
 
     # Switch shell at the very last step to replace the old behavior that caused script restarting mid-way
-    if [[ "$SHELL" != *zsh ]]; then
+    if [[ "$SHELL" != *zsh ]] && check_command zsh; then
         log "Restarting shell to apply changes..."
         exec zsh -l
     fi

@@ -117,7 +117,12 @@
 
     # ssh
     ~/.ssh/config: config/ssh/config
-    ~/.ssh/authorized_keys: config/ssh/authorized_keys
+    # Cloud hosts create this as a regular file. `install` checks for a shared
+    # key before dotbot replaces it.
+    ~/.ssh/authorized_keys:
+        path: config/ssh/authorized_keys
+        force: true
+        backup: true
 
     # agents
     # config/agent is the source of truth. Tool-specific homes are adapters

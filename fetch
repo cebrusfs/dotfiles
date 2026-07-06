@@ -1,9 +1,28 @@
 #!/bin/bash
 # vim: filetype=sh
 
+# git is the one hard requirement: nothing else can be downloaded without it.
+# This runs before the checkout exists, so it cannot use install-conf/utils.sh.
+if ! command -v git >/dev/null; then
+    if command -v apt-get >/dev/null; then
+        install_git="apt-get update && apt-get install -y git"
+    else
+        install_git="dnf install -y git"
+    fi
+    if [[ "$EUID" -eq 0 ]]; then
+        sh -c "$install_git"
+    elif command -v sudo >/dev/null && { sudo -n true 2>/dev/null || { [[ -t 0 ]] && sudo -v; }; }; then
+        sudo sh -c "$install_git"
+    fi
+    if ! command -v git >/dev/null; then
+        echo "git is required. Ask an administrator to install it, then rerun." >&2
+        exit 1
+    fi
+fi
+
 # Shallow clone
 git clone --depth 1 https://github.com/cebrusfs/dotfiles.git "$HOME/.dotfiles"
-cd "$HOME/.dotfiles"
+cd "$HOME/.dotfiles" || exit 1
 
 # Set upstream push
 git remote set-url --push origin git@github.com:cebrusfs/dotfiles.git

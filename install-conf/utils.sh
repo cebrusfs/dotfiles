@@ -24,6 +24,12 @@ function error() {
     exit 1
 }
 
+function warn() {
+    local COLOR='\033[1;33m'
+    local NO_COLOR='\033[0m'
+    printf "%b[WARN] %s%b\n" "${COLOR}" "${1}" "${NO_COLOR}" >&2
+}
+
 function apply_claude_desktop_config() {
     log "Sync Claude Desktop config"
     if check_command python3; then
@@ -116,23 +122,90 @@ function is_pkg_installed() {
     fi
 }
 
+# How to run commands as root: "direct", "sudo", or "none". Detected once so an
+# interactive host asks for the password at most once.
+_ROOT_MODE=""
+
+function _detect_root_mode() {
+    if [[ -n "$_ROOT_MODE" ]]; then
+        return 0
+    fi
+
+    if [[ "$EUID" -eq 0 ]]; then
+        _ROOT_MODE="direct"
+    elif ! check_command sudo; then
+        _ROOT_MODE="none"
+    elif sudo -n true 2>/dev/null; then
+        _ROOT_MODE="sudo"
+    elif [[ -t 0 && -t 1 ]] && sudo -v; then
+        # Prompt only on a terminal; unattended runs must not hang on a password.
+        _ROOT_MODE="sudo"
+    else
+        _ROOT_MODE="none"
+    fi
+}
+
+function has_root() {
+    _detect_root_mode
+    [[ "$_ROOT_MODE" != "none" ]]
+}
+
+function as_root() {
+    _detect_root_mode
+    case "$_ROOT_MODE" in
+    direct) "$@" ;;
+    sudo) sudo "$@" ;;
+    *) return 1 ;;
+    esac
+}
+
+MISSING_PACKAGES=()
+_APT_UPDATED=""
+
+# Install a package, or record it in MISSING_PACKAGES and carry on. Everything
+# else in the bootstrap lives in $HOME and works without root.
+# Usage: linux_install <package> [command it provides]
 function linux_install() {
+    local package="$1" cmd="${2:-$1}"
+
     if ! is_linux; then
         return 0
     fi
-    log "Trying to install package '$1'"
 
-    if is_pkg_installed "$1"; then
+    if check_command "$cmd" || is_pkg_installed "$package"; then
         return 0
     fi
 
     _detect_pkg_manager
+    if [[ "$_PKG_MANAGER" == "unknown" ]] || ! has_root; then
+        warn "Cannot install '$package' (no root access or no apt/dnf), skipping"
+        MISSING_PACKAGES+=("$package")
+        return 0
+    fi
+
+    log "Installing package '$package'"
     if [[ "$_PKG_MANAGER" == "apt" ]]; then
-        sudo apt install -y "$1"
-    elif [[ "$_PKG_MANAGER" == "dnf" ]]; then
-        sudo dnf install -y "$1"
+        # Fresh cloud images ship without package lists.
+        if [[ -z "$_APT_UPDATED" ]]; then
+            as_root apt-get update || warn "apt-get update failed"
+            _APT_UPDATED=1
+        fi
+        as_root apt-get install -y "$package" || MISSING_PACKAGES+=("$package")
     else
-        error "No supported package manager found (apt or dnf)"
+        as_root dnf install -y "$package" || MISSING_PACKAGES+=("$package")
     fi
     # TODO: Support using pacman (archlinux)
+}
+
+function report_missing_packages() {
+    if [[ "${#MISSING_PACKAGES[@]}" -eq 0 ]]; then
+        return 0
+    fi
+
+    local manager="apt"
+    if [[ "$_PKG_MANAGER" == "dnf" ]]; then
+        manager="dnf"
+    fi
+    warn "Missing system packages: ${MISSING_PACKAGES[*]}"
+    warn "Ask an administrator to run: sudo $manager install ${MISSING_PACKAGES[*]}"
 }

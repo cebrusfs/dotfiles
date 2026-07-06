@@ -1,7 +1,10 @@
 #!/bin/bash
 
 # Use command to bypass alias
-command vim +PlugClean +PlugUpdate +qa
+# Hosts without root may lack vim; Neovim comes from mise.
+if command -v vim >/dev/null; then
+    command vim +PlugClean +PlugUpdate +qa
+fi
 # TODO(nvim 0.13): replace PackClean fallback with plain `packdel ++all`
 # once all machines have neovim/neovim#39693.
 command nvim --headless +'lua if vim.fn.exists(":packdel") == 2 then vim.cmd("packdel ++all") elseif vim.fn.exists(":PackClean") == 2 then vim.cmd.PackClean() end' +qa

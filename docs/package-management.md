@@ -55,6 +55,13 @@ ubiquitous fallback editor on any system. Neovim is fully managed by `mise` so
 the latest version is consistently available — modern Lua plugins and LSP configs
 depend on recent Neovim features (0.10+) absent from outdated Linux repos.
 
+### Hosts Without Root
+Only system packages need root: `git` for `fetch`, then `zsh`, `vim` and `tmux`.
+`./install` uses root or `sudo` when available and prompts for a password only on
+a terminal. Otherwise it skips the missing packages, finishes the parts that live
+in `$HOME`, and prints the command an administrator needs to run. `fetch` stops if
+`git` is missing.
+
 ### Script Execution Flow (Sourcing in Place)
 The `./install` script is strictly linear. Instead of interrupting the flow with
 `exec zsh -c` to evaluate new tools, it uses `eval "$(mise activate bash)"` and
