@@ -21,6 +21,9 @@ sync = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sync)
 
 LOCAL_CONFIG = '''\
+model = "local-model"
+model_reasoning_effort = "high"
+plan_mode_reasoning_effort = "medium"
 approval_policy = "never"
 approvals_reviewer = "user"
 sandbox_mode = "danger-full-access"
@@ -103,6 +106,7 @@ class ConfigSyncTests(unittest.TestCase):
         self.assertTrue(after["features"]["unrelated_feature"])
 
         for key in (
+            "model", "model_reasoning_effort", "plan_mode_reasoning_effort",
             "local_setting", "projects", "hooks", "mcp_servers", "desktop",
             "apps", "plugins", "marketplaces", "skills",
         ):
@@ -115,6 +119,11 @@ class ConfigSyncTests(unittest.TestCase):
 
         self.target.write_text(desired, encoding="utf-8")
         self.assertEqual(sync.build_synced_config(SOURCE, self.target), desired)
+
+    def test_fresh_install_leaves_model_defaults_to_the_client(self) -> None:
+        config = tomllib.loads(sync.build_synced_config(SOURCE, self.root / "new.toml"))
+        for key in ("model", "model_reasoning_effort", "plan_mode_reasoning_effort"):
+            self.assertNotIn(key, config)
 
     def test_section_comments_are_not_duplicated(self) -> None:
         source_lines = SOURCE.read_text(encoding="utf-8").splitlines()

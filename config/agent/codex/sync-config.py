@@ -16,8 +16,6 @@ import tomllib
 
 TOP_LEVEL_KEYS = (
     "web_search",
-    "model",
-    "model_reasoning_effort",
     "approval_policy",
     "approvals_reviewer",
     "default_permissions",

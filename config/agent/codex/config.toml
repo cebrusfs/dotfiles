@@ -1,9 +1,8 @@
 # Managed Codex user defaults that are safe to keep in dotfiles.
 # Do not add runtime state such as [projects] or [hooks.state] here.
+# Leave model and reasoning effort to the client.
 
 web_search = "live"
-model = "gpt-6.1-sol"
-model_reasoning_effort = "xhigh"
 approval_policy = "on-request"
 approvals_reviewer = "auto_review"
 default_permissions = "workspace-tool-caches"
