@@ -95,9 +95,9 @@ tree or commit.
 
 The session I choose leads until I explicitly hand off. Delegate when it
 improves throughput, quality, or use of my subscriptions. Balance work
-across my ChatGPT and Claude subscriptions over time. Read `agent-delegate`
-before choosing a worker or dispatching work. Native subagents can use the
-current session's quota without asking.
+across ChatGPT, Claude and Antigravity over time. Read `agent-delegate`
+before choosing a worker or dispatching work. Native subagents can use
+the current session's quota without asking.
 
 Skip routine session scans. Coordinate directly with known owners. If
 concrete signs of overlapping edits or a shared dependency warrant
@@ -109,10 +109,10 @@ Use authorized channels. Bundle scope, ownership and needed evidence in
 one message when possible. Agree on who edits what before overlapping
 changes. Verify the combined result.
 
-In my personal repositories, Claude and Codex may send each other the context
-needed for read-only work or bounded edits without asking. For other
-cross-provider transfers, including when ownership is unclear, explain what
-would be shared and get my opt-in first.
+By default, Codex, Claude and Antigravity may share the context needed
+for the work the lead assigns without asking. Local instructions can
+restrict or disable sharing. For transfers to other providers, explain
+what would be shared and get my opt-in first.
 
 ## Judgment
 

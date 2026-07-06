@@ -10,6 +10,7 @@ is unknown.
 
 | Last reviewed | Researcher | Scope |
 |---|---|---|
+| 2026-12-19 | Codex | Antigravity model selection, effort and shared quota groups |
 | 2026-12-12 | Codex (GPT-6, exact variant unavailable) | Source checks and synthesis |
 | 2026-12-12 | `gpt-6.2-sol`, medium | Independent check of the two vendors' model and effort guidance |
 | 2026-12-12 | `gpt-6.1-sol`, medium | Separate searches of r/codex and r/ClaudeCode |
@@ -28,6 +29,11 @@ is unknown.
   Haiku, Sonnet and Opus 5.5. [Haiku 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5)
   can skip checks at lower effort. [Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2)
   can plan and delegate effectively, with extra review calls at higher effort.
+- Google's [model guide](https://antigravity.google/docs/models/) lists
+  Gemini and partner models by plan. Effort levels vary by model.
+  Orchestrator pairs a planner with an executor and has its own effort
+  controls. A change of CLI alone may still leave two reviewers using
+  the same model family.
 
 ## Community observations
 

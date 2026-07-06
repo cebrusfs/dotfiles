@@ -66,3 +66,19 @@ The Codex windows read from Claude matched the Codex app tool. Claude Auto
 approved the combined login and limits lookup for a single invocation
 after its Bash sandbox blocked startup. On 2026-12-14 the scoped Claude
 lookup returned both windows inside the Codex daily profile.
+
+## Antigravity
+
+Use [`agy usage --json`](https://antigravity.google/docs/cli/commands/usage/)
+or the CLI's `/usage`. Match the selected model to its quota group. Read
+the **remaining** amount or fraction and reset for each reported window.
+Models in one group share capacity. Count a partner model run through
+`agy` against that group, even if another plan offers the same model.
+
+Missing amounts are unknown. A login alone cannot distinguish included
+quota from [separate billing](https://antigravity.google/docs/plans/).
+The usage command is unavailable with a Gemini API key. Check the
+[worker's billing route](antigravity-cli.md#before-launch) before dispatch.
+
+Checked 2026-12-19 against the linked docs and `agy 1.6.1`
+(`agy help usage` and `agy changelog`).

@@ -17,8 +17,9 @@ Apply the [global delegation policy](../../global.md#delegation) first.
 Use tools for deterministic work. Keep cheap or tightly coupled tasks
 inline. Delegate a substantial independent outcome when parallelism,
 isolation, a second opinion or sharing subscription load justifies the
-handoff. Assign one owner per outcome, including verification. Batch
-items with the same acceptance rule. Agree on shared contracts before edits.
+handoff. The lead defines each worker's scope within the authorized task.
+Assign one owner per outcome, including verification. Batch items with
+the same acceptance rule. Agree on shared contracts before edits.
 
 For an isolated change with authorized writes, give the worker both the
 implementation and focused tests. Distribute parallel changes across
@@ -30,9 +31,11 @@ from blind reviews.
 
 ## Routes
 
-- Compare authorized routes that can meet the task's quality, tool and
-  context needs. Prefer native workers when shared history or host tools
-  would be costly to replace. In Claude Code, consider a
+- Compare native workers and authorized CLI workers from
+  [Codex](references/codex-cli.md), [Claude Code](references/claude-cli.md)
+  and [Antigravity](references/antigravity-cli.md) (`agy`) for task fit,
+  tools and context. Prefer native workers when shared history or host
+  tools would be costly to replace. In Claude Code, consider a
   [workflow](https://code.claude.com/docs/en/workflows) for large batches.
 - For comparable routes, favor the subscription with more room for the
   work. Check [plan limits](references/plan-limits.md) only when they
@@ -43,9 +46,8 @@ from blind reviews.
   the lead's own usage. If limits are unknown, rely on task fit and
   observed workload without assuming spare capacity. Never create work
   or spend extra to balance usage.
-- For an authorized [Codex CLI](references/codex-cli.md) or
-  [Claude CLI](references/claude-cli.md) worker, verify subscription login.
-  Reuse recent evidence in the same session and launch environment until
+- Verify subscription login before dispatching a CLI worker. Reuse
+  recent evidence in the same session and launch environment until
   the account or environment changes or authentication fails. An auth
   error overrides a successful local login check. If login fails, limits are
   exhausted, or billing is uncertain or separate, use an authorized
@@ -57,16 +59,21 @@ The lead chooses each worker's model and effort from the client's current
 options, accounting for [subscription capacity](#routes). Prefer an
 efficient general-purpose model for routine, easily verified work. Favor
 stronger reasoning for ambiguity, independent review or costly mistakes.
-For an important second opinion, favor a different provider when routes
-are otherwise comparable.
+For an important second opinion, favor a different model provider when
+routes are otherwise comparable. Two clients can offer the same model.
 
 Consult the [dated capability notes](references/model-research.md) only
 when uncertainty about model capabilities could change the choice. Give
 current evidence precedence over older examples.
 
-Pass the model and effort explicitly wherever supported. For a fresh
-Codex subagent, set `fork_turns` to `"none"` and supply both `model` and
-`reasoning_effort`. A full Codex fork inherits the lead's model and
+Pass the model and effort explicitly wherever supported. For `agy`, always
+pass `--model` on launch and resume. Choose a concrete slug from
+`agy models`, including the effort tier when listed. If you can't verify
+the selection, use another authorized route or work inline. Never fall
+back to the client's default.
+
+For a fresh Codex subagent, set `fork_turns` to `"none"` and supply both
+`model` and `reasoning_effort`. A full Codex fork inherits the lead's model and
 accepts neither override. Fork only when shared history is necessary,
 in scope and compatible with the worker's model, tools and budget.
 Otherwise send a fresh worker the relevant context or work inline if
@@ -77,7 +84,7 @@ checks for every item. Keep judgment calls and reviews on stronger models.
 
 ## Handoff
 
-Give the role, outcome, scope (read-only or named writes), acceptance
+Give the role, outcome, permitted actions and resources, acceptance
 criteria and evidence needed. Cite accessible paths and revisions or send
 only the relevant excerpt or diff (`jj diff` in jj repos). Omit credentials,
 lead workflows and repeated skill text.
