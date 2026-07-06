@@ -1,6 +1,10 @@
 ---
 name: learn
-description: Persist a reusable lesson from this session into the guidance that owns it. Use when the user corrects or overrides the agent, states a preference, says "remember this", "from now on", "don't do that again", or "learn"; when a non-obvious fix should not be repeated; or to audit the shared guidance and skills for rot. Routes the lesson to global guidance, a skill, a repository's AGENTS.md, or a host adapter, applies it within the approved authority, verifies, and commits. Not for one-off requirements, transient failures, or private details.
+description: >-
+  Use for reusable user corrections, preferences, explicit requests to
+  remember a rule, non-obvious fixes worth preserving, or audits of shared
+  agent guidance and skills. Skip one-off tasks, transient failures, and
+  private details.
 allowed-tools:
   - Read(~/.claude/skills/learn/**)
   - Read(~/**/config/agent/skills/learn/**)
