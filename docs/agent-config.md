@@ -336,8 +336,10 @@ The remaining jj rules follow the
 [shared VCS policy](../config/agent/global.md#version-control): the guidance
 decides when a request authorizes a recoverable step; repo-wide `jj op`
 rollbacks, workspace mutations, and remote configuration prompt;
-`jj op abandon`, `jj util gc`, and `jj git push` are forbidden. The other
-allow rules cover read-only GitHub CLI inspection and the commit-nudge hook.
+`jj op abandon`, `jj util gc`, and `jj git push` are forbidden. Only selected
+GitHub CLI queries have shared allow rules. Keep authentication diagnostics
+and shell wrappers subject to native review. The Stop hook runs through
+its own declaration.
 Prefix rules also match trailing arguments; they are not an isolation
 boundary. These semantics were checked against the Codex 0.166.0 source and
 `codex sandbox -P workspace-tool-caches` on 2026-11-04.
