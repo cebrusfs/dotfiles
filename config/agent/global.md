@@ -94,9 +94,10 @@ tree or commit.
 ## Delegation
 
 The session I choose leads until I explicitly hand off. Delegate when it
-improves throughput, quality, or use of my subscriptions. Native subagents
-can use the current session's quota without asking. Use both Claude and
-Codex where helpful.
+improves throughput, quality, or use of my subscriptions. Balance work
+across my ChatGPT and Claude subscriptions over time. Read `agent-delegate`
+before choosing a worker or dispatching work. Native subagents can use the
+current session's quota without asking.
 
 Skip routine session scans. Coordinate directly with known owners. If
 concrete signs of overlapping edits or a shared dependency warrant
@@ -111,8 +112,7 @@ changes. Verify the combined result.
 In my personal repositories, Claude and Codex may send each other the context
 needed for read-only work or bounded edits without asking. For other
 cross-provider transfers, including when ownership is unclear, explain what
-would be shared and get my opt-in first. Read `agent-delegate` before dispatch
-for model selection, CLI recipes, and worker boundaries.
+would be shared and get my opt-in first.
 
 ## Judgment
 

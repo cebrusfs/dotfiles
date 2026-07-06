@@ -1,6 +1,8 @@
 ---
 name: agent-delegate
-description: For the lead when dispatching, checking, resuming or cancelling native or cross-provider workers.
+description: >-
+  For the lead when choosing, dispatching, checking, resuming or cancelling
+  native or cross-provider workers.
 allowed-tools:
   - Read(~/.claude/skills/dotfiles/skills/agent-delegate/**)
   - Read(~/**/config/agent/skills/agent-delegate/**)
@@ -13,39 +15,65 @@ Apply the [global delegation policy](../../global.md#delegation) first.
 ## Choose the work
 
 Use tools for deterministic work. Keep cheap or tightly coupled tasks
-inline. Delegate when parallelism, isolation or a second opinion pays
-for coordination. Assign one owner per checkable outcome. Batch items
-with the same acceptance rule. Agree on shared contracts before edits.
+inline. Delegate a substantial independent outcome when parallelism,
+isolation, a second opinion or sharing subscription load justifies the
+handoff. Assign one owner per outcome, including verification. Batch
+items with the same acceptance rule. Agree on shared contracts before edits.
+
+For an isolated change with authorized writes, give the worker both the
+implementation and focused tests. Distribute parallel changes across
+subscriptions using [Routes](#routes). Give reviewers distinct risks to
+check unless a second opinion on the same risk is the goal.
 
 Start fresh for self-contained tasks and blind reviews. Omit prior verdicts
-from blind reviews. Fork only when the shared history is needed, in scope
-and compatible with the worker's model and tools.
+from blind reviews.
 
 ## Routes
 
-- Prefer native workers for shared context or host tools. In Claude Code,
-  consider a [workflow](https://code.claude.com/docs/en/workflows) when
-  coordinating a large batch would crowd the lead's context.
-- Cross providers when task fit, independent judgment or capacity justifies
-  the handoff. Check [plan limits](references/plan-limits.md) only when
-  they could change the decision. Reserve room for integration. Never spend
-  extra to balance usage.
+- Compare authorized routes that can meet the task's quality, tool and
+  context needs. Prefer native workers when shared history or host tools
+  would be costly to replace. In Claude Code, consider a
+  [workflow](https://code.claude.com/docs/en/workflows) for large batches.
+- For comparable routes, favor the subscription with more room for the
+  work. Check [plan limits](references/plan-limits.md) only when they
+  could change that choice. Consider short and long windows, resets,
+  work in flight and room for the lead to finish. Count workers against
+  the subscription they use, even when they run a different model.
+- With similar capacity, favor the plan carrying less work, including
+  the lead's own usage. If limits are unknown, rely on task fit and
+  observed workload without assuming spare capacity. Never create work
+  or spend extra to balance usage.
 - For an authorized [Codex CLI](references/codex-cli.md) or
   [Claude CLI](references/claude-cli.md) worker, verify subscription login.
-  Reuse recent evidence in the same session and launch environment. Recheck
-  after account or environment changes or auth errors. If uncertain or
-  separately billed, use an authorized alternative or work inline.
+  Reuse recent evidence in the same session and launch environment until
+  the account or environment changes or authentication fails. An auth
+  error overrides a successful local login check. If login fails, limits are
+  exhausted, or billing is uncertain or separate, use an authorized
+  alternative or work inline. Retry only when conditions change.
 
 ## Model selection
 
-Prefer `gpt-6.2-sol` medium or `sonnet` for routine work. For independent
-review, favor Sol xhigh or `opus`. Use `gpt-6.3-astra` when the task exceeds
-Sol's capabilities. Choose supported settings for the task. Specify effort
-when it matters, especially when changing models.
+The lead chooses each worker's model and effort from the client's current
+options, accounting for [subscription capacity](#routes). Prefer an
+efficient general-purpose model for routine, easily verified work. Favor
+stronger reasoning for ambiguity, independent review or costly mistakes.
+For an important second opinion, favor a different provider when routes
+are otherwise comparable.
 
-The lead may choose `gpt-6-luna` or `haiku` only for very large batches
-with automated acceptance checks for every item. Keep judgment calls and
-reviews on the standard routes.
+Consult the [dated capability notes](references/model-research.md) only
+when uncertainty about model capabilities could change the choice. Give
+current evidence precedence over older examples.
+
+Pass the model and effort explicitly wherever supported. For a fresh
+Codex subagent, set `fork_turns` to `"none"` and supply both `model` and
+`reasoning_effort`. A full Codex fork inherits the lead's model and
+accepts neither override. Fork only when shared history is necessary,
+in scope and compatible with the worker's model, tools and budget.
+Otherwise send a fresh worker the relevant context or work inline if
+that would lose essential information.
+
+Reserve lightweight models for very large batches with automated acceptance
+checks for every item. Keep judgment calls and reviews on stronger models.
 
 ## Handoff
 

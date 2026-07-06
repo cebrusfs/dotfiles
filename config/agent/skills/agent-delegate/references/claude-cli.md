@@ -10,13 +10,13 @@ and [plan usage](https://support.claude.com/en/articles/15036540-use-the-claude-
 
 ## Launch
 
-Set `model` from [Model selection](../SKILL.md#model-selection). Put the
-[worker brief](../SKILL.md#handoff) in `$dir/brief.md`. For a self-contained
-batch or blind review, include all inputs in the brief and set `workdir`
-to an empty trusted directory.
-Use absolute paths for both directories.
+Set `model` and `effort` from [Model selection](../SKILL.md#model-selection).
+Put the [worker brief](../SKILL.md#handoff) in `$dir/brief.md`. For a
+self-contained batch or blind review, include all inputs in the brief
+and set `workdir` to an empty trusted directory. Use absolute paths for
+both directories.
 
-Claude Code 2.1.346 accepts `--effort <level>` (`--help`, 2026-12-13).
+Claude Code 2.1.347 accepts `--effort <level>` (`--help`, 2026-12-17).
 For comparisons, check [effort overrides](https://code.claude.com/docs/en/model-config#adjust-effort-level).
 [Native subagents](https://code.claude.com/docs/en/sub-agents#choose-an-effort-level)
 on another model do not automatically inherit the lead's session effort.
@@ -24,6 +24,7 @@ on another model do not automatically inherit the lead's session effort.
 ```bash
 cd "${workdir:?set the worker directory}" &&
     AGENT_DELEGATE_WORKER=1 claude -p --model "${model:?select a worker model}" \
+        --effort "${effort:?select a worker effort}" \
         --tools '' --disallowedTools 'mcp__*' --strict-mcp-config \
         --permission-mode dontAsk \
         --output-format json <"${dir:?set the brief directory}/brief.md" \
@@ -119,8 +120,8 @@ jq -c '{session_id, modelUsage, total_cost_usd}' "$dir/result.json"
 
 On failure inspect stderr and any error result. For a saved follow-up,
 use `--resume "${session_id:?missing worker ID}"` with the returned
-`.session_id`. Omit `--session-id` and avoid `--continue`. Keep `workdir`, the model,
-restrictions and `AGENT_DELEGATE_WORKER=1` prefix. Use a fresh `dir` for
+`.session_id`. Omit `--session-id` and avoid `--continue`. Keep `workdir`, model,
+effort, restrictions and `AGENT_DELEGATE_WORKER=1` prefix. Use a fresh `dir` for
 the new brief and outputs. The prefix skips the optional commit reminder
 for this invocation only. See the [CLI reference](https://code.claude.com/docs/en/cli-reference)
 and [print mode](https://code.claude.com/docs/en/headless). Verified
