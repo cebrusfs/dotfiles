@@ -16,6 +16,9 @@ Tool-specific home directories are only adapters.
 skills under `~/.codex/skills`; Codex keeps its own state, cache, and bundled
 system skills there.
 
+For delegation maintenance, see the [model selection research](../config/agent/skills/agent-delegate/references/model-research.md).
+The skill loads the task table without importing the research notes.
+
 ## Skill Resource Reads
 
 Each managed custom skill declares its own Claude Code `Read(...)` rules in

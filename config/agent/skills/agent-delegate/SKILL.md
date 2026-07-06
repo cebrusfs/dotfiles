@@ -1,6 +1,6 @@
 ---
 name: agent-delegate
-description: Use before dispatching any worker (a native subagent or another agent's CLI), or when deciding whether a lane may go to Codex to save Claude quota. Owns worker scope, owner-approved routes, the Codex CLI recipe, and authority boundaries.
+description: Use before delegating to a native subagent or another provider's CLI. Covers batching, model and quota choices, worker scope, and Claude and Codex CLI recipes.
 allowed-tools:
   - Read(~/.claude/skills/agent-delegate/**)
   - Read(~/**/config/agent/skills/agent-delegate/**)
@@ -8,77 +8,78 @@ allowed-tools:
 
 # agent-delegate
 
-The always-loaded guidance decides when a worker may be dispatched. This skill
-owns how: who decides, where the worker runs, what it receives, and what the
-root keeps.
+Apply the [global delegation policy](../../global.md#delegation) first.
 
-## Roles
+## Choose the work
 
-The root decides. A worker gives a second opinion or carries out a decision the
-root has already made; it does not choose the design, widen its scope, or speak
-to the user. Ask for a second opinion before deciding when the choice is
-consequential and an independent view could change it; for a blind review,
-leave your own answer out of the brief.
+Use an existing tool for deterministic work. Batch repeated judgments under
+one clear rule with a checkable result for a lightweight worker. Even a
+sequential chain can go to one worker if it can finish without repeated
+decisions from the lead. Keep cheap one-offs and frequent judgment calls
+inline when handing over context and checking results would cost more.
+
+Parallelize substantial independent work. Seek a second opinion when it
+could change a consequential decision. For a blind review, start without
+inherited conversation history or the lead's answer.
 
 ## Routes
 
-Quota picks the runtime: the owner's Codex quota is larger than the Claude
-quota, and a native Claude subagent bills the lead's quota.
+- For host-specific tools or context, delegate to a native subagent that
+  has access. Antigravity's native route remains unverified.
+- For portable work, use current usage and reset signals to favor the
+  provider with spare capacity. When usage is unknown, favor the larger
+  subscription for bulk work and the other provider for a fresh perspective.
+  Never spend extra just to equalize usage.
+- To switch providers, Claude uses the [Codex CLI](references/codex-cli.md)
+  and Codex uses the [Claude CLI](references/claude-cli.md). Check the
+  login method first. If a route needs separate billing or is unavailable,
+  use another authorized route or work inline.
 
-| Lead | Lane | Worker |
+## Model selection
+
+| Work | Codex model and effort | Claude alias |
 |---|---|---|
-| Claude | Bulk reading, research, mechanical or bounded edits, independent review | Codex CLI; see [codex-cli.md](references/codex-cli.md) |
-| Claude | Needs this conversation's context or a Claude-only tool, and the user asked | Native subagent with an explicit `model` |
-| Codex | Any the user asked for | Native worker |
-| Antigravity | Any the user asked for | Native worker; routes unverified |
+| Simple extraction only | `gpt-6-luna` low | `haiku` |
+| Other clear, checkable batches (e.g. labeling, fixture edits) | `gpt-6-luna` high | `haiku` |
+| Bounded implementation, research, fact checks | `gpt-6.2-sol` medium | `sonnet` |
+| Independent review or second opinion | `gpt-6.2-sol` xhigh | `opus` |
+| Beyond Sol (e.g. a cross-service investigation) | `gpt-6.3-astra` explicit effort | — |
 
-Codex models (owner-approved; `gpt-6.1-sol` exercised through the CLI, all
-three listed by the live Codex catalog, 2026-11-16, codex-cli 0.169.0):
+Check the running client's selectors. Set the model and any listed effort
+explicitly where supported to avoid inheriting the lead's settings.
+Keep ambiguous decisions and reviews off Luna and Haiku. Return exceptions
+for judgment instead of rerunning the whole batch. Compare cost per accepted
+result, including context, retries and verification, before claiming savings.
 
-| Work | Model | Effort |
-|---|---|---|
-| Mechanical work from a spec | `gpt-6-luna` | `low` |
-| Bounded implementation, research, factual verification | `gpt-6.1-sol` | configured default |
-| Blind or non-mechanical review, second opinions | `gpt-6.1-sol` | `xhigh` |
-| Demonstrated need beyond Sol | `gpt-6-astra` | explicit |
+## Handoff
 
-Claude aliases, when a native subagent is requested: `haiku` for known-pattern
-work, `sonnet` for bounded implementation, `opus` for non-mechanical review. A
-subagent without an explicit model inherits the lead's. Do not use Luna or
-`haiku` for ambiguous decisions or review. Check a selector against the running
-client before relying on it, and do not claim a saving from a worker's name
-alone.
+Give the worker its goal, read-only scope or bounded write set, relevant
+facts with paths, acceptance criteria and evidence to return. Include its
+role in the brief, especially when a CLI loads the lead's usual instructions.
 
-## Lane contract
+> You are a worker. Stay within scope. Return evidence, assumptions and
+> blockers to the lead. Leave delegation, decisions, VCS writes (including
+> commits), external actions, user communication and durable lessons to the
+> lead.
 
-Give each worker a goal, an explicit read-only scope or bounded write set,
-checkable acceptance criteria, the verified facts with their source paths, and
-the evidence wanted back. Label inferences as inferences. Large artifacts go in
-`$TMPDIR`. Reuse a worker for follow-ups within its lane; start an independent
-review with fresh context.
+Reuse the worker for in-scope follow-ups. Keep large handoffs in `$TMPDIR`.
 
 ## Authority and isolation
 
-- The root keeps instruction and skill reading, decomposition, integration,
-  cross-lane decisions, VCS writes, remote and outward-facing actions,
-  destructive decisions, final acceptance, and user-facing claims. It checks
-  worker evidence against the current state before relying on it.
-- A CLI worker is a separate session at another vendor. The owner has approved
-  sending repository and task context to Codex from personal repositories;
-  anywhere else, or when unsure whether a repository is personal, disclose the
-  boundary and get opt-in first. Never pass credentials or private data the
-  lane does not need.
-- Workers stay inside their write set and report before expanding it. They
-  receive no authority beyond the root's, and sandbox and approval protections
-  stay on.
+- The lead reads applicable guidance, splits and integrates the work,
+  decides on destructive actions and checks evidence against current state.
+- A CLI starts a separate session that may load project instructions and
+  hooks. Share only necessary context. Never pass credentials.
+- Workers report before expanding scope. They receive no authority beyond
+  the lead's. Keep sandbox and approval protections on.
 - Concurrent writable workers need separate working copies, even with disjoint
-  file lists; for jj see the `jj` skill's
-  [workspaces reference](../jj/references/workspaces.md). One writable worker
-  may use the root's working copy while the root does not edit.
-- The root supervises waits and bounds wall-clock time.
+  file lists. For jj see the [workspaces reference](../jj/references/workspaces.md).
+  One writable worker may use the lead's working copy while the lead does
+  not edit.
+- The lead supervises waits and bounds wall-clock time.
 
 ## Verification
 
 Check acceptance with relevant commands and direct read-back. If a required
-independent review is unavailable, report the gap; do not claim it happened.
-Lessons are persisted only by the root, through the `learn` skill.
+independent review is unavailable, report the gap. The lead owns final
+acceptance and persists lessons through the `learn` skill.

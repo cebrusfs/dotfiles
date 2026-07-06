@@ -8,6 +8,8 @@
 #   one path prefix per line, e.g. sticky local junk like `config/iterm2/`.
 
 hook_input=$(cat)
+# Only the lead owns commits and the shared reminder fingerprint.
+[ "${AGENT_DELEGATE_WORKER:-}" = 1 ] && exit 0
 stop_hook_active=false
 if command -v jq >/dev/null 2>&1; then
     if printf '%s' "$hook_input" | jq -e '.stop_hook_active == true' >/dev/null 2>&1; then

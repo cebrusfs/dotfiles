@@ -87,13 +87,15 @@ tree or commit.
 
 ## Delegation
 
-Spawn a worker that bills this session's own quota only when I ask for one.
-My Codex quota is larger than my Claude quota: from a Claude session in my
-personal repositories you may hand a read-only or bounded lane to a Codex CLI
-worker without asking; anywhere else, or when unsure, ask first. You decide; a
-worker gives a second opinion or carries out your decision. Read
-`agent-delegate` before dispatch; it owns worker scope, routes, the Codex
-recipe, and authority boundaries.
+As lead, proactively delegate when it improves throughput, quality, or use of
+my subscriptions. Native subagents can use the current session's quota without
+asking. Use both Claude and Codex where helpful. My Codex quota is larger.
+
+In my personal repositories, Claude and Codex may send each other the context
+needed for read-only work or bounded edits without asking. For other
+cross-provider transfers, including when ownership is unclear, explain what
+would be shared and get my opt-in first. Read `agent-delegate` before dispatch
+for model selection, CLI recipes, and worker boundaries.
 
 ## Judgment
 
