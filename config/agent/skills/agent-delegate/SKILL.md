@@ -41,10 +41,14 @@ and settle shared contracts before parallel edits.
 | Beyond Sol (e.g. a cross-service investigation) | `gpt-6.3-astra` explicit effort | — |
 
 Check the running client's selectors. Set the model and any listed effort
-explicitly where supported to avoid inheriting the lead's settings.
+explicitly where supported. An alias alone does not specify effort.
 Keep ambiguous decisions and reviews off Luna and Haiku. Return exceptions
-for judgment instead of rerunning the whole batch. Compare cost per accepted
-result, including context, retries and verification, before claiming savings.
+for judgment instead of rerunning the whole batch.
+
+Before claiming savings, compare cost per accepted result on equivalent tasks.
+Use existing client reports for the lead and workers. Include context, retries
+and verification without double-counting shared totals. Treat missing usage
+as unknown.
 
 ## Handoff
 

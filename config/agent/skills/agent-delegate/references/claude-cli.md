@@ -13,6 +13,11 @@ batch or blind review, include all inputs in the brief and set `workdir`
 to an empty trusted directory.
 Use absolute paths for both directories.
 
+Claude Code 2.1.346 accepts `--effort <level>` (`--help`, 2026-12-13).
+For comparisons, check [effort overrides](https://code.claude.com/docs/en/model-config#adjust-effort-level).
+[Native subagents](https://code.claude.com/docs/en/sub-agents#choose-an-effort-level)
+on another model do not automatically inherit the lead's session effort.
+
 ```bash
 cd "${workdir:?set the worker directory}" &&
     AGENT_DELEGATE_WORKER=1 claude -p --model "${model:?select a worker model}" \
@@ -42,6 +47,15 @@ the evidence. An empty or interrupted run may have no session ID.
 jq -e 'select(.type == "result" and .subtype == "success" and
     .is_error == false and .num_turns > 0 and (.result | strings | test("\\S"))) |
     {session_id, result}' "$dir/result.json"
+```
+
+For cost comparisons, include error results too. Since Claude Code 2.1.277,
+[resumed totals](https://code.claude.com/docs/en/agent-sdk/cost-tracking#accumulate-costs-across-multiple-calls)
+include earlier spend. Use the latest intact totals per session, or their
+delta for a follow-up. The dollar figure is an estimate.
+
+```bash
+jq -c '{session_id, modelUsage, total_cost_usd}' "$dir/result.json"
 ```
 
 On failure inspect stderr and any error result. For an in-scope follow-up,

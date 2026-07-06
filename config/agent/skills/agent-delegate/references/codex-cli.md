@@ -51,8 +51,14 @@ tail -n 5 "$dir/events.jsonl" | jq -r '.type'
 Check the actual process exit status. Look for `turn.completed` and read
 `last-message.md`. On `turn.failed`, interruption or missing output, inspect
 the events and stderr. If a Stop hook replaced the report, recover the
-`item.completed` entries with `item.type == "agent_message"`. Turn usage
-counts tokens and does not measure remaining subscription capacity.
+`item.completed` entries with `item.type == "agent_message"`.
+
+For cost comparisons, read the reported token counts from each run's event
+stream. These counts do not measure remaining subscription capacity.
+
+```bash
+jq -c 'select(.type == "turn.completed") | .usage' "$dir/events.jsonl"
+```
 
 For an in-scope follow-up, take `thread_id` from the original
 `thread.started` event. Replace `exec` above with `exec resume` and the final
