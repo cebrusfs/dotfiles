@@ -5,21 +5,6 @@ description: >-
 allowed-tools:
   - Read(~/.claude/skills/jj/**)
   - Read(~/**/config/agent/skills/jj/**)
-  - Bash(jj diff:*)
-  - Bash(jj st:*)
-  - Bash(jj log:*)
-  - Bash(jj op log:*)
-  - Bash(jj describe:*)
-  - Bash(jj commit:*)
-  - Bash(jj edit:*)
-  - Bash(jj new:*)
-  - Bash(jj absorb:*)
-  - Bash(jj bookmark:*)
-  - Bash(jj fix:*)
-  - Bash(jj squash:*)
-  - Bash(jj split:*)
-  - Bash(jj resolve:*)
-  - Bash(jj rebase:*)
 ---
 
 # jj

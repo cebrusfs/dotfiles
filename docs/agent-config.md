@@ -184,9 +184,11 @@ a wrapped message is checked, so client metadata cannot trigger the nudge.
 
 The [shared guidance](../config/agent/global.md) owns the daily approval
 boundary. User settings keep `permissions.defaultMode = "auto"` and enable
-the Bash sandbox with `autoAllowBashIfSandboxed = true`. Routine commands
-inside its filesystem/network boundary need no extra approval. Native
-background safety checks and protected-path checks still apply.
+the Bash sandbox with `autoAllowBashIfSandboxed = true`. In Claude Code
+2.1.345 and later, [sandbox auto-allow](https://code.claude.com/docs/en/sandbox-setup#choose-a-sandbox-mode)
+does not approve commands in Auto mode. The classifier reviews routine
+commands that have no matching permission rule, usually without a human
+prompt. Protected-path checks still apply.
 
 The settings list tool cache/install directories and common GitHub/package
 hosts explicitly. New network destinations follow Claude's native Auto
@@ -209,11 +211,13 @@ needs the authenticated session the sandbox withholds (`GH_TOKEN` is
 denied), so it runs outside the sandbox through the normal permission flow
 instead of failing first and retrying. The narrow inspection
 allow rules approve read-only calls; other `gh` calls go to the Auto
-classifier. The `gh-cli` skill adds no Bash pre-approvals of its own, so its
-helper script and `gh` writes get the same review. jj has no allow rules: its
-`--config` option can name an
-arbitrary program, so an allow rule would approve that program's
-unsandboxed retry. jj runs inside the sandbox, which already keeps
+classifier. The `gh-cli` skill adds no Bash pre-approvals.
+
+The jj skill pre-approves only [its resource reads](#skill-resource-reads).
+Leave jj commands to the host in both settings and skills. Even inspection
+prefixes accept extra arguments such as `jj diff --tool` and global
+`--config` overrides that can select external programs. A matching Bash
+allow rule can also approve an unsandboxed retry. The sandbox keeps
 `.git/hooks` and `.git/config` read-only. Old project-local Bash allow rules
 are not part of the managed baseline; remove them when migrating so broad
 rules such as `Bash(gh run *)` cannot skip review for mutations.
