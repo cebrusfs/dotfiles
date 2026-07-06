@@ -123,6 +123,7 @@ function main() {
     print_stage "Phase 3: Install development tools (Dev Tools)"
     dev_tools_main
     apply_codex_config
+    apply_claude_desktop_config
 
     print_stage "Phase 4: Install Vim/Neovim plugins"
     vim_plugins_main

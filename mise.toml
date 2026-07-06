@@ -134,6 +134,23 @@ done
 exit "$status"
 '''
 
+[tasks."test:claude-desktop-config"]
+description = "Test Claude Desktop config merge and local-state preservation"
+env = { PYTHONDONTWRITEBYTECODE = "1" }
+run = "python3 -m unittest discover -s config/agent/claude -p 'test_*.py'"
+
+[tasks."sync:claude-desktop"]
+description = "Sync managed Claude Desktop shortcut keys into claude_desktop_config.json"
+run = "python3 config/agent/claude/sync-desktop-config.py --apply --if-present"
+
+[tasks."sync:claude-desktop:preview"]
+description = "Preview managed Claude Desktop config changes without writing"
+run = "python3 config/agent/claude/sync-desktop-config.py --if-present"
+
+[tasks."sync:claude-desktop:check"]
+description = "Check managed Claude Desktop keys for drift without writing"
+run = "python3 config/agent/claude/sync-desktop-config.py --check --if-present"
+
 [tasks."test:codex-config"]
 description = "Test Codex config migration and local-state preservation"
 env = { PYTHONDONTWRITEBYTECODE = "1" }
@@ -155,7 +172,7 @@ run = "uv run --no-project --managed-python --python cpython python config/agent
 
 [tasks."lint"]
 description = "Run all linters"
-depends = ["lint:bash", "lint:zsh", "lint:github-actions", "lint:json", "lint:yaml", "lint:dotbot", "lint:nvim", "lint:agent-budget", "test:hooks", "test:codex-config"]
+depends = ["lint:bash", "lint:zsh", "lint:github-actions", "lint:json", "lint:yaml", "lint:dotbot", "lint:nvim", "lint:agent-budget", "test:hooks", "test:claude-desktop-config", "test:codex-config"]
 
 [tasks."fmt"]
 description = "Run all formatters"

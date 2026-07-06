@@ -1,0 +1,9 @@
+{
+  "preferences": {
+    "dictationShortcut": "off",
+    "quickEntryDictationShortcut": {
+      "accelerator": "Alt+D"
+    },
+    "quickEntryShortcut": "off"
+  }
+}

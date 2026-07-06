@@ -24,6 +24,17 @@ function error() {
     exit 1
 }
 
+function apply_claude_desktop_config() {
+    log "Sync Claude Desktop config"
+    if check_command python3; then
+        python3 config/agent/claude/sync-desktop-config.py --apply --if-present
+    elif check_command uv; then
+        uv run --quiet --no-project --managed-python --python cpython python config/agent/claude/sync-desktop-config.py --apply --if-present
+    else
+        error "python3 or uv is required to sync Claude Desktop config"
+    fi
+}
+
 function apply_codex_config() {
     log "Sync Codex config"
     if check_command uv; then

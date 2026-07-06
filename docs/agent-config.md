@@ -268,6 +268,33 @@ without `"$defaults"`. Check the merged result with `claude auto-mode config`
 and wording with `claude auto-mode critique`. See
 [auto mode configuration](https://code.claude.com/docs/en/auto-mode-config).
 
+## Claude Desktop Config Template
+
+`config/agent/claude/desktop-config.json` tracks only safe, portable Claude
+Desktop preferences (currently global shortcut keys under `preferences`:
+`quickEntryShortcut`, `quickEntryDictationShortcut`, and `dictationShortcut`).
+It is **not** a symlink target for
+`~/Library/Application Support/Claude/claude_desktop_config.json`, which mixes
+those keys with local trusted folders, device names, org/account state, and
+app-managed runtime notes.
+
+Use the task runner to preview, check, or apply the managed keys (all tasks use
+`--if-present`, so machines without a Claude Desktop directory skip cleanly):
+
+```bash
+mise run sync:claude-desktop:preview  # Diff only; no writes or backups.
+mise run sync:claude-desktop:check    # No writes; exit 1 means managed keys differ.
+mise run sync:claude-desktop          # Atomic merge with a timestamped local backup.
+```
+
+`config/agent/claude/sync-desktop-config.py` checks semantic equality on
+managed keys before writing, so already-synced installs never churn formatting
+or create backups. Quit Claude Desktop before applying changes so the running
+Electron process does not flush stale in-memory preferences back on exit.
+`./install` and `./update` run the same sync automatically, and
+`mise run test:claude-desktop-config` (included in `mise run check`) verifies
+merging, local-state preservation, idempotency, and malformed-JSON safety.
+
 ## Antigravity Permissions
 
 Antigravity CLI (`~/.gemini/antigravity-cli/settings.json`), Jetski CLI

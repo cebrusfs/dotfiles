@@ -57,6 +57,7 @@ function main() {
     update_self
     update_submodule
     apply_codex_config
+    apply_claude_desktop_config
 
     # Remove fzf configs
     rm -f ~/.fzf.bash ~/.fzf.zsh
@@ -67,6 +68,7 @@ function main() {
 
     update_dev_tools
     apply_codex_config
+    apply_claude_desktop_config
 
     # shellcheck disable=SC2119
     popd >/dev/null
