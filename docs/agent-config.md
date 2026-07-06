@@ -9,7 +9,7 @@ Tool-specific home directories are only adapters.
 | `config/agent/claude/` | Claude-only settings and hook wiring |
 | `config/agent/codex/` | Codex-only hooks, rules, and stable config template |
 | `config/agent/antigravity/` | Antigravity and Jetski plugin wiring for shared hooks |
-| `config/agent/hooks/` | Shared hook implementations used by Claude and Codex adapters |
+| `config/agent/hooks/` | Shared hook implementations used by the Claude, Codex, and Antigravity adapters |
 | `config/agent/skills/` | Shared Agent Skills source |
 
 `config/agent/skills/` is the only skill source of truth. Do not put custom
@@ -108,10 +108,14 @@ and [symlink checks](https://code.claude.com/docs/en/permissions#symlinks).
 
 ## Instruction Layers
 
-Keep durable instruction content in one of two places:
+Keep always-loaded instructions in one of two places:
 
 - `config/agent/global.md`: personal defaults for every repository and agent.
 - `AGENTS.md`: instructions that only apply to this dotfiles repository.
+
+On-demand workflows live in `config/agent/skills/`. The `agent-learn`
+[routing table](../config/agent/skills/agent-learn/SKILL.md#routing) decides
+which file owns a rule.
 
 All three clients use the root `AGENTS.md` directly. Keep the user-level
 links to `config/agent/global.md` separate. Follow the

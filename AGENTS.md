@@ -4,7 +4,7 @@
 
 Personal dotfiles managed by [dotbot](https://github.com/anishathalye/dotbot). Files in `config/` are symlinked into `~` by dotbot; `install-conf/dotbot.conf.yaml` is the single source of truth for all symlink mappings.
 
-VCS use `jj` in colocated mode (Use /jj skill when needed)
+VCS: `jj` in colocated mode. Read the `jj` skill before editing or rewriting history.
 
 ## Key Commands
 
@@ -80,7 +80,7 @@ Platform-conditional links use `if:` clauses:
 `config/agent/` is the source of truth for shared agent guidance and skills; the
 tool-specific home dirs are only adapters. Keep custom skills in
 `config/agent/skills/`; do not put them under `~/.codex/skills`,
-`~/.gemini/skills`, or tool-owned cache directories.
+`~/.gemini/antigravity-cli/skills`, or tool-owned cache directories.
 `config/agent/codex/config.toml` is a template, not a symlink target; sync it
 with `mise run sync:codex` (details in
 [docs/agent-config.md](docs/agent-config.md)). See
