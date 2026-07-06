@@ -10,26 +10,13 @@ is unknown.
 
 | Last reviewed | Researcher | Scope |
 |---|---|---|
-| 2026-12-24 | Antigravity & Claude Code | Tier map and lead/design/execution routing across all three clients |
+| 2026-12-24 | Antigravity & Claude Code | Verified GPT-6.3 Astra / 6.2 Sol pricing and moved routing defaults into SKILL.md |
 | 2026-12-22 | Claude Code | Vendor guidance, independent tests and the local Codex catalog, with a separate check of each claim |
 | 2026-12-19 | Codex | Antigravity shared quota groups |
 | 2026-12-12 | Codex | Reddit threads. A 2026-12-22 recheck could not open them. |
 
 Effort names are calibrated per model. The same level on another model or
 generation is a different setting, so choose it again when the model changes.
-
-## Tier map
-
-Local choice, 2026-12-24. Recheck when a model or plan changes.
-
-| Client | Lead | Design | Execution |
-|---|---|---|---|
-| Codex | GPT-6.2 Sol medium | GPT-6.3 Astra medium or high | GPT-6.2 Sol medium |
-| Claude Code | Opus 5.6 medium | Opus 5.6 high (fresh context) | Sonnet 5.6 |
-| Antigravity | Orchestrator (Neon) | Gemini Neon high or xhigh | Gemini Helium high |
-
-Choose the design worker across plans by headroom. Use Fable only when the
-plan includes it without extra usage credits.
 
 ## Official guidance
 
@@ -50,9 +37,18 @@ plan includes it without extra usage credits.
 - A subagent with no configured model or effort inherits the parent's. Since
   [Codex CLI 0.178.0](https://github.com/openai/codex/releases/tag/rust-v0.178.0),
   new chats with no configured model default to Astra for eligible accounts.
-- [Codex credits](https://learn.chatgpt.com/docs/pricing) per 1M input/output
-  tokens: Astra 200/1,000, Sol 50/250, Terra 25/125, Luna 2.5/12.5. Models use
-  different token counts per task, so these are not cost-per-task ratios.
+- [Codex Standard credits](https://learn.chatgpt.com/docs/pricing) per 1M
+  tokens (input / cached input / output; no separate cache-write fee,
+  verified 2026-12-24): GPT-6.3 Astra and GPT-6.2 Astra `200 / 10 / 1,000`,
+  GPT-6.2 Sol `50 / 2.5 / 250`, GPT-6.1 Terra `25 / 1.25 / 125`, GPT-6
+  Luna `2.5 / 0.25 / 12.5`. On the
+  [API](https://developers.openai.com/api/docs/pricing), short context
+  (<=272K input incl. cached) is `$8 / $0.40 / $40` (Astra) vs
+  `$2 / $0.10 / $10` (Sol); above 272K, long-context rates jump to
+  `$16 / $0.80 / $60` (Astra) and `$4 / $0.20 / $15` (Sol), and Fast speed
+  is 2x. Because cached input has a 95% discount and output costs 100x
+  cached input, excessive reasoning effort (`ultra`/`persistent`) and
+  >272K threads drive burn faster than base input tokens.
 
 The batch exception for lightweight models is a local choice.
 
@@ -76,14 +72,8 @@ The batch exception for lightweight models is a local choice.
   deprecated starting 2027-01-05 UTC (verified 2026-12-24 with Claude Code
   2.1.356 docs), so avoid building durable workflows on it.
 
-Documented behavior to cover in a brief:
-
-| Worker | Watch for |
-|---|---|
-| [Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) | May treat another agent's warning as a rule and leave work unfinished. Can spend long on tests and builds. State which rules bind and how much testing is wanted. |
-| [Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6) | Checks less at lower effort, sometimes omits details from reports or makes unrequested changes. Ask for every change, failure and untested part, and inspect the diff. |
-| [Haiku 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5) | At low and medium, sometimes reports code as done without running a check. Name the required check. |
-| [Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2) | Plans and orchestrates well in early tests. Stops early more often at low and medium. At levels such as xhigh and max it can start subagents to review its own work. |
+Model-specific brief checks live in
+[Claude worker brief notes](claude-cli.md#worker-brief-notes).
 
 ### Google
 

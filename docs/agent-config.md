@@ -477,7 +477,7 @@ after updating dev tools.
 
 | Settings | Owning source | Sync behavior |
 | --- | --- | --- |
-| Model and reasoning effort, including plan mode | Local Codex client | Preserve existing choices. A new install uses client defaults, so set the [lead model](../config/agent/skills/agent-delegate/references/model-research.md#tier-map) explicitly. |
+| Model and reasoning effort, including plan mode | Local Codex client | Preserve existing choices. A new install uses client defaults, so set the [lead model](../config/agent/skills/agent-delegate/SKILL.md#model-selection) explicitly. |
 | Web search, approval policy/reviewer, default permission selection | `config/agent/codex/config.toml` | Replace the managed top-level keys. |
 | All `permissions.*`, `[features.network_proxy]`, shell inheritance/filters, TUI | Same template | Replace managed sections, remove retired definitions and preserve the client's local `tui.screen_reader_detection_done` flag. |
 | Projects/trust, hooks state, MCP, marketplaces/plugins, apps, desktop state, other feature toggles | Local `~/.codex/config.toml` | Preserve unmanaged settings, including `[shell_environment_policy.set]`. |

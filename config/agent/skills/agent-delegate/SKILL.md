@@ -17,25 +17,16 @@ Apply the [global delegation policy](../../global.md#delegation) first.
 
 Use tools for deterministic work. Keep cheap or tightly coupled tasks
 inline. Delegate a substantial independent outcome when parallelism,
-isolation, a second opinion or sharing subscription load justifies the
-handoff. Headroom is the percentage of a limit remaining minus the
-percentage of its window left. When the lead's weekly headroom is
-negative, or another suitable plan's is at least 20 points higher, hand
-off self-contained implementation with tests, diagnosis, research and
-review by default.
+isolation, a second opinion or [plan balance](#routes) justifies the
+handoff.
 
 The lead defines each worker's scope within the authorized task. Assign
-one owner per outcome, including verification. Batch items with the same
-acceptance rule. Agree on shared contracts before edits.
-
-For an isolated change with authorized writes, give the worker both the
-implementation and focused tests. The lead decides how to split the work;
-for a batch of independent edits — especially behind a slow or single-slot
-test runner — one option is to fan edits out across isolated workspaces,
-defer shared or heavy test suites, then rebase them together and verify
-once. Distribute parallel changes across subscriptions using
-[Routes](#routes). Give reviewers distinct risks to check unless a second
-opinion on the same risk is the goal.
+one owner per outcome, including its focused tests and verification.
+Batch items with the same acceptance rule. Agree on shared contracts
+before edits. When a heavy or single-slot test suite would serialize
+independent edits, make them in isolated workspaces, rebase them together
+and run the suite once. Give reviewers distinct risks to check unless a
+second opinion on the same risk is the goal.
 
 Start fresh for self-contained tasks and blind reviews. Omit prior verdicts
 from blind reviews.
@@ -55,40 +46,40 @@ changes inline.
 
 ## Routes
 
-- Compare native workers and authorized CLI workers from
-  [Codex](references/codex-cli.md), [Claude Code](references/claude-cli.md)
-  and [Antigravity](references/antigravity-cli.md) (`agy`) for task fit,
-  tools and context. Prefer native workers when shared history or host
-  tools would be costly to replace. In Claude Code, consider a
-  [workflow](https://code.claude.com/docs/en/workflows) for large batches.
-- Check [plan limits](references/plan-limits.md) for the host and
-  candidate subscriptions once when a substantial task starts and again
-  when a long one enters a new phase. Reuse recent readings, and skip
-  plans already known to be exhausted until their reset. Compare each
-  limit's remaining share against its window left, and consider short
-  windows, work in flight and room for the lead to finish.
-- Among routes whose model, tools and sandbox fit the task, favor the
-  subscription with the most headroom. When the lead's own plan is tight,
-  hand over whole outcomes, such as an implementation with focused tests,
-  a first diagnosis or bulk reading; give each `agy` write launch one
-  whole outcome, including its tests. Avoid packets that the lead must
-  prepare and merge one by one. When a task fits a self-contained brief
-  and the host plan is behind pace, propose a fresh lead on the plan with
-  the most headroom, using a balanced model. The lead keeps scope,
-  decisions and acceptance, checking diffs, test output and primary
-  sources where risk or acceptance requires it.
-- Count workers against the subscription they use, even when they run a
-  different model. Native workers and parallel or side sessions on the
-  lead's subscription cannot relieve it.
-- Run Claude models through Claude Code; use `agy` partner models only
-  when native Claude capacity is short.
-- For more than 10 worker calls, run at most 5 first, read usage again
-  and project the full batch. Ask before one task uses over 15% of a
-  weekly limit.
-- With similar capacity, favor the plan carrying less work, including
-  the lead's own usage. If limits are unknown, rely on task fit and
-  observed workload without assuming spare capacity. Never create work
-  or spend extra to balance usage.
+Choose in this order:
+
+1. **Fit.** Keep routes whose model, tools, context and sandbox suit the
+   task: native workers, [Codex](references/codex-cli.md),
+   [Claude Code](references/claude-cli.md) and
+   [Antigravity](references/antigravity-cli.md) (`agy`). Prefer native
+   workers when shared history or host tools would be costly to replace.
+2. **Bucket and headroom.** Read the [limits](references/plan-limits.md)
+   of fitting plans once when a substantial task starts and again when a
+   long one enters a new phase. Skip an exhausted plan until its reset.
+   Headroom is the percentage of a weekly limit remaining minus the
+   percentage of its window left. Treat each separately metered group
+   (including `agy`'s Claude and GPT group) as its own plan. When using a
+   Claude or GPT model that `agy`'s Claude and GPT group offers and whose
+   version and tool limits fit the task, spend that `agy` group first;
+   draw on native Claude or Codex once it is exhausted or when the task
+   needs native-only models (such as Claude 5.6 or GPT-6.x) or host tools.
+   Otherwise take the fitting plan with the most headroom whose shorter
+   windows can finish the task.
+3. **Hand-off.** When the lead's headroom is negative, or another fitting
+   plan's is at least 20 points higher, hand off whole self-contained
+   outcomes by default: implementation with tests, diagnosis, research or
+   review; give each `agy` write launch one whole outcome including its
+   tests. If the remaining task also fits a brief, propose a fresh lead
+   on that plan. The lead keeps scope, decisions and acceptance, checking
+   diffs, test output and primary sources where risk requires it.
+
+- Count workers against the plan they draw on. Native workers and parallel
+  or side sessions on the lead's plan cannot relieve it.
+- For more than 10 worker calls, run at most 5 first, read usage again and
+  project the full batch. Where per-task cost is unknown, run one first.
+  Ask before one task uses over 15% of a weekly limit.
+- If limits are unknown or tied, rely on task fit and observed workload.
+  Never create work or spend extra to balance usage.
 - Verify subscription login before dispatching a CLI worker. Reuse
   recent evidence in the same session and launch environment until
   the account or environment changes or authentication fails. An auth
@@ -98,18 +89,23 @@ changes inline.
 
 ## Model selection
 
-The lead chooses each worker's model and effort from current options.
-Use learned model preferences to judge task fit. Keep all suitable routes
-eligible and compare [subscription capacity](#routes) for each assignment.
-Prefer an efficient general-purpose model for well-scoped execution.
-Reserve the strongest tier for design, ambiguity, independent review or
-costly mistakes (see the [tier map](references/model-research.md#tier-map)).
-For an important second opinion, favor a different model provider when
-routes are otherwise comparable. Two clients can offer the same model.
+The lead chooses each worker's model and effort. Start from this map and
+adjust to the task and learned preferences; see
+[model research](references/model-research.md) for full pricing and
+benchmark context when revisiting these defaults.
 
-Consult the [dated capability notes](references/model-research.md) only
-when uncertainty about model capabilities could change the choice. Give
-current evidence precedence over older examples.
+| Client | Lead | Design | Execution |
+|---|---|---|---|
+| Codex | GPT-6.3 Astra medium | GPT-6.3 Astra high (Plan Mode when leading) | GPT-6.2 Sol medium |
+| Claude Code | Opus 5.6 medium | Opus 5.6 high (fresh context) | Sonnet 5.6 |
+| Antigravity | Orchestrator (Neon) | Gemini Neon high or xhigh | Gemini Helium high, or 3p Claude 5.5 |
+
+Local choice, 2026-12-24. Start new Codex sessions on Sol medium while
+Codex headroom is negative, and keep Astra threads concise to avoid
+long-context surcharges. Choose design workers across plans by headroom.
+Use Fable only when the plan includes it without extra usage credits. For
+an important second opinion, favor a different model provider — two
+clients can offer the same model family.
 
 Pass the model and effort explicitly wherever supported. For `agy`, always
 pass `--model` on launch and resume. Choose a concrete slug from
@@ -141,7 +137,9 @@ lead workflows and repeated skill text.
 > communication and durable lessons to the lead.
 
 Keep reviews read-only. Request reproducible findings against requirements
-or counterexamples to a specific assumption.
+or counterexamples to a specific assumption. For Claude workers, cover the
+model-specific checks in
+[Claude worker brief notes](references/claude-cli.md#worker-brief-notes).
 
 ## Run and recover
 
@@ -169,6 +167,4 @@ Reconcile accepted, failed and unresolved IDs against batch inputs before
 trusting totals. Follow up on exceptions without rerunning accepted items.
 
 The lead verifies the integrated result against the goal, reuses applicable
-evidence and reports missing checks or reviews. When the user corrects a
-delegation decision or asks to redistribute work, the lead runs
-[`agent-learn`](../agent-learn/SKILL.md#delegation-feedback) before finishing.
+evidence and reports missing checks or reviews.

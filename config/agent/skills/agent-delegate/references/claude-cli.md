@@ -62,6 +62,15 @@ Claude Edit can fail with EPERM when only the file is writable. Use a
 verified isolated workspace with room for temporary writes and protect
 unrelated paths. Check the actual diff even after a successful result.
 
+## Worker brief notes
+
+| Worker | Watch for |
+|---|---|
+| [Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) | May treat another agent's warning as a rule and leave work unfinished. Can spend long on tests and builds. State which rules bind and how much testing is wanted. |
+| [Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6) | Checks less at lower effort, sometimes omits details from reports or makes unrequested changes. Ask for every change, failure and untested part, and inspect the diff. |
+| [Haiku 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5) | At low and medium, sometimes reports code as done without running a check. Name the required check. |
+| [Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2) | Plans and orchestrates well in early tests. Stops early more often at low and medium. At levels such as xhigh and max it can start subagents to review its own work. |
+
 ## Plan for follow-ups before launch
 
 For a one-off run, add `--no-session-persistence`.
