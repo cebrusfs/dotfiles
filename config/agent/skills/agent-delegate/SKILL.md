@@ -1,6 +1,6 @@
 ---
 name: agent-delegate
-description: Use before delegating to a native subagent or another provider's CLI. Covers batching, model and quota choices, worker scope, and Claude and Codex CLI recipes.
+description: Use before delegating to native or cross-provider workers, or when resuming, checking or cancelling their work. Covers routing, review and Claude and Codex CLI recipes.
 allowed-tools:
   - Read(~/.claude/skills/dotfiles/skills/agent-delegate/**)
   - Read(~/**/config/agent/skills/agent-delegate/**)
@@ -12,15 +12,10 @@ Apply the [global delegation policy](../../global.md#delegation) first.
 
 ## Choose the work
 
-Use an existing tool for deterministic work. Batch repeated judgments under
-one clear rule with a checkable result for a lightweight worker. Even a
-sequential chain can go to one worker if it can finish without repeated
-decisions from the lead. Keep cheap one-offs and frequent judgment calls
-inline when handing over context and checking results would cost more.
-
-Parallelize substantial independent work. Seek a second opinion when it
-could change a consequential decision. For a blind review, start without
-inherited conversation history or the lead's answer.
+Use existing tools for deterministic work. Keep cheap one-offs inline and
+tightly coupled steps with one owner. Delegate independently checkable
+outcomes when parallelism, isolated context or a second opinion pays for
+the handoff. Settle shared contracts before parallel edits.
 
 ## Routes
 
@@ -52,33 +47,40 @@ result, including context, retries and verification, before claiming savings.
 
 ## Handoff
 
-Give the worker its goal, read-only scope or bounded write set, relevant
-facts with paths, acceptance criteria and evidence to return. Include its
-role in the brief, especially when a CLI loads the lead's usual instructions.
+Give the worker the goal, read-only scope or bounded write set, acceptance
+criteria and evidence to return. Share only needed inputs, never credentials.
+Include the worker role because a CLI may load the lead's instructions.
 
 > You are a worker. Stay within scope. Return evidence, assumptions and
 > blockers to the lead. Leave delegation, decisions, VCS writes (including
 > commits), external actions, user communication and durable lessons to the
 > lead.
 
-Reuse the worker for in-scope follow-ups. Keep large handoffs in `$TMPDIR`.
+Keep reviews read-only. Supply exact revisions and paths or a scoped diff
+(`jj diff` in jj repos). Check against requirements or challenge a specific
+assumption. Request reproducible findings or counterexamples. For blind
+review, start fresh without prior verdicts or inherited history.
 
-## Authority and isolation
+## Run and recover
 
-- The lead reads applicable guidance, splits and integrates the work,
-  decides on destructive actions and checks evidence against current state.
-- A CLI starts a separate session that may load project instructions and
-  hooks. Share only necessary context. Never pass credentials.
-- Workers report before expanding scope. They receive no authority beyond
-  the lead's. Keep sandbox and approval protections on.
-- Concurrent writable workers need separate working copies, even with disjoint
-  file lists. For jj see the [workspaces reference](../jj/references/workspaces.md).
-  One writable worker may use the lead's working copy while the lead does
-  not edit.
-- The lead supervises waits and bounds wall-clock time.
+- Keep sandbox and approval controls in force. Workers cannot expand their
+  authority. Use [separate verified workspaces](../jj/references/workspaces.md)
+  for concurrent writers, even on disjoint files. One writer may use the
+  lead's checkout while the lead does not edit.
+- Wait for blocking results. Run independent work in the background while
+  making progress elsewhere. Give each CLI run a fresh private directory
+  under `$TMPDIR` for its brief, logs and result.
+- Track each job's scope, workspace, base and session ID. Use its host
+  handle to check, wait or cancel. Bound waits. After the run stops, resume
+  by exact ID only if the task, scope, workspace and base still match.
+  Otherwise start fresh.
+- If a worker stalls or fails, stop or isolate it and inspect partial
+  changes before taking over. Diagnose the cause and recover only unfinished
+  work. On user cancellation, stop the affected jobs without retrying.
 
 ## Verification
 
-Check acceptance with relevant commands and direct read-back. If a required
-independent review is unavailable, report the gap. The lead owns final
-acceptance and persists lessons through the `learn` skill.
+The lead integrates results and verifies the current state against the
+original goal. For batches, reconcile input IDs across accepted, failed
+and unresolved items. Report missing required checks or reviews. Only
+the lead applies durable lessons through `learn`.

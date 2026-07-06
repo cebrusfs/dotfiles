@@ -8,8 +8,8 @@ sandbox on launch and resume. Verify live tools separately.
 Check `codex login status` for ChatGPT sign-in. Set `model` and `effort`
 from [Model selection](../SKILL.md#model-selection). When checking the
 catalog, filter `codex debug models` to the selected slug and efforts.
-Set `repo` to the trusted checkout and `dir` to a private directory under
-`$TMPDIR` with the [worker brief](../SKILL.md#handoff) in `brief.md`.
+Set `repo` to the trusted, verified workspace. Put the
+[worker brief](../SKILL.md#handoff) in `$dir/brief.md`. Use absolute paths.
 
 ```bash
 cd "${repo:?set the repository path}" &&
@@ -35,18 +35,28 @@ cd "${repo:?set the repository path}" &&
   and name the write set in the brief.
 - If Claude's Bash sandbox blocks Codex login access, use the host's native
   approval flow for that invocation. Keep the worker's own profile in place.
-- Run in the background and communicate any real deadline. Check for partial
-  writes before retrying a failed write task.
+- In a verified jj workspace without a colocated `.git`, add
+  `--skip-git-repo-check` after `exec` or `exec resume`.
 
 ## Report and resume
 
-- For follow-ups take `thread_id` from `thread.started`. In the launch command
-  replace `exec` with `exec resume` and the final `-` with `"$thread_id" -`.
-  Keep the directory, explicit settings, model and `AGENT_DELEGATE_WORKER=1`
-  prefix. It skips the optional commit reminder for this invocation only.
-  Use fresh output paths to retain the earlier report and events.
-- Check the exit status and read `last-message.md`. If a Stop hook triggers
-  a short follow-up that replaces the report, recover the `agent_message`
-  items from `events.jsonl`.
-- The `turn.completed` event reports token usage.
-- In a jj workspace without a colocated `.git`, add `--skip-git-repo-check`.
+Use the [event stream](https://learn.chatgpt.com/docs/non-interactive-mode#make-output-machine-readable)
+to check a long run without loading tool output into the lead's context:
+
+```bash
+jq -r 'select(.type == "thread.started") | .thread_id' "$dir/events.jsonl"
+tail -n 5 "$dir/events.jsonl" | jq -r '.type'
+```
+
+Check the actual process exit status. Look for `turn.completed` and read
+`last-message.md`. On `turn.failed`, interruption or missing output, inspect
+the events and stderr. If a Stop hook replaced the report, recover the
+`item.completed` entries with `item.type == "agent_message"`. Turn usage
+counts tokens and does not measure remaining subscription capacity.
+
+For an in-scope follow-up, take `thread_id` from the original
+`thread.started` event. Replace `exec` above with `exec resume` and the final
+`-` with `"${thread_id:?missing worker ID}" -`. Avoid `--last`. Keep `repo`,
+the explicit settings, model and `AGENT_DELEGATE_WORKER=1` prefix. It skips
+the optional commit reminder for this invocation only. Use a new `dir` for
+the follow-up brief and outputs.

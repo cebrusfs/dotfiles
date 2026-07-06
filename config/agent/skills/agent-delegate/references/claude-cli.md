@@ -7,20 +7,22 @@ precedence. Plan limits and usage credits still apply. See [authentication
 precedence](https://code.claude.com/docs/en/authentication#authentication-precedence)
 and [plan usage](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan).
 
-Set `model` from [Model selection](../SKILL.md#model-selection) and `dir`
-to a private directory under `$TMPDIR`. For a self-contained batch or second
-opinion, include all inputs in the [worker brief](../SKILL.md#handoff)
-at `$dir/brief.md` and run there.
+Set `model` from [Model selection](../SKILL.md#model-selection). Put the
+[worker brief](../SKILL.md#handoff) in `$dir/brief.md`. For a self-contained
+batch or blind review, include all inputs in the brief and set `workdir`
+to an empty trusted directory.
+Use absolute paths for both directories.
 
 ```bash
-cd "${dir:?set the brief directory}" &&
+cd "${workdir:?set the worker directory}" &&
     AGENT_DELEGATE_WORKER=1 claude -p --model "${model:?select a worker model}" \
         --tools '' --strict-mcp-config --permission-mode dontAsk \
-        --output-format json <brief.md >result.json 2>stderr.log
+        --output-format json <"${dir:?set the brief directory}/brief.md" \
+        >"$dir/result.json" 2>"$dir/stderr.log"
 ```
 
-For repository inspection, run from the trusted checkout with
-`--tools Read,Glob,Grep` and redirect all three files via `"$dir/…"`.
+For repository inspection, set `workdir` to the verified workspace and
+use `--tools Read,Glob,Grep`.
 For a bounded edit, include only the required file tools. `--tools` exposes
 capabilities. It does not authorize writes or enforce file scope. Check the
 existing permissions for the named files before dispatch. `dontAsk` denies
@@ -30,10 +32,23 @@ authorized native worker. Keep the write set in the brief.
 The outer sandbox can also block login or network access. Use the host's
 normal approval flow for that invocation or another authorized route.
 
-Check the exit status and JSON result for errors before using `.result`.
-For follow-ups, pass `--resume "$session_id"` with the returned `.session_id`.
-Keep the working directory, model, restrictions and `AGENT_DELEGATE_WORKER=1`
-prefix. Use fresh output paths. The prefix skips the optional commit reminder
+## Report and resume
+
+Use the host job handle for progress. JSON mode returns the result at the
+end. Check the process exit status and inspect the result before accepting
+the evidence. An empty or interrupted run may have no session ID.
+
+```bash
+jq -e 'select(.type == "result" and .subtype == "success" and
+    .is_error == false and .num_turns > 0 and (.result | strings | test("\\S"))) |
+    {session_id, result}' "$dir/result.json"
+```
+
+On failure inspect stderr and any error result. For an in-scope follow-up,
+add `--resume "${session_id:?missing worker ID}"` after `-p` using the
+returned `.session_id`. Avoid `--continue`. Keep `workdir`, the model,
+restrictions and `AGENT_DELEGATE_WORKER=1` prefix. Use a fresh `dir` for
+the new brief and outputs. The prefix skips the optional commit reminder
 for this invocation only. See the [CLI reference](https://code.claude.com/docs/en/cli-reference)
 and [print mode](https://code.claude.com/docs/en/headless). Flags checked
 with Claude Code 2.1.345 `--help` on 2026-12-12. Live dispatch remains
