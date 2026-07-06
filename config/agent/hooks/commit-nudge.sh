@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# commit-nudge: on turn end, continue once when a jj working copy has enough
+# commit-nudge: on turn end, continue once when an unnamed jj change has enough
 # tracked paths to suggest a missed local commit. Generic: no project layout baked in.
 #
 # Optional per-project ignore:
@@ -20,6 +20,11 @@ elif printf '%s' "$hook_input" | grep -q '"stop_hook_active"[[:space:]]*:[[:spac
 fi
 
 [ "$stop_hook_active" = true ] && exit 0
+
+# A named @ can already be the deliverable. Check before snapshotting edits.
+description_state=$(jj --ignore-working-copy log -r @ --no-graph \
+    -T 'if(description.trim(), "named", "unnamed")' 2>/dev/null) || exit 0
+[ "$description_state" = unnamed ] || exit 0
 
 project_root=$(jj root 2>/dev/null) || exit 0
 cd "$project_root" || exit 0
