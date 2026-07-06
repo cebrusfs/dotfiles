@@ -295,6 +295,91 @@ running if the `dotfiles-agent` plugin is disabled, whereas native
 `permissions.deny` rules in `settings.json` / `config.json` are enforced
 in-process. Keep any machine-specific native rules in `/permissions`.
 
+### Sandbox parity baseline (`agy 1.6.0`)
+
+Verified 2026-12-19 on macOS with `agy 1.6.0`:
+
+- **Literal absolute paths only**: Outside-workspace `read_file(...)` and
+  `write_file(...)` rules only match literal absolute paths (verified: `~/`,
+  `$HOME`, `${HOME}`, `/Users/*`, `**/`, and bare filenames do not match
+  outside-workspace paths or mount sandbox directories). Keep expanded paths in
+  the local client-owned `settings.json`, never hardcoded in this repository.
+- **Toolchain mounts**: On macOS, Antigravity's built-in Seatbelt sandbox
+  already allows reading `~/Library/Caches/mise`, `~/.cache/uv`,
+  `~/.local/share/uv`, `~/.bun/install/cache`, `~/Library/Caches/bun`,
+  `~/.cargo`, and `~/.rustup`. Only `mise`'s three XDG paths
+  (`~/.local/share/mise`, `~/.local/state/mise/packslip`, `~/.config/mise`,
+  plus `<dotfiles>/config/mise` so symlinked `config.toml` resolves in other
+  workspaces) are blocked by default. Adding `write_file(<abs>)` mounts the
+  directory read-write inside the sandbox (and also pre-approves `write_file`
+  on that directory).
+- **Credential denies in `auto` mode**: Since CLI v1.5.14, `auto` mode allows
+  the `read_file` tool to read outside-workspace files without prompting. Add
+  literal `read_file(<HOME>/...)` denies for the 8 shared credential paths
+  (`~/.ssh`, `~/.aws`, `~/.kube`, `~/.codex/auth.json`,
+  `~/.claude/.credentials.json`, `~/.cargo/credentials.toml`, `~/.netrc`,
+  `~/.npmrc`); denying `read_file` implicitly denies `write_file` and covers
+  both file tools and sandboxed commands (including `~/.cargo/credentials.toml`
+  inside the mounted `~/.cargo` directory). Keeping native `command(jj git push)`,
+  `command(jj op abandon)`, and `command(jj util gc)` denies adds fail-closed
+  defense-in-depth alongside the `dotfiles-agent` hook.
+- **Outbound network allowlist**: `read_url(<domain>)` in `permissions.allow`
+  compiles into the sandbox's outbound allowlist (covering subdomains) and
+  pre-approves `read_url_content` for those domains without granting browser
+  `execute_url`.
+- **Host gaps vs Claude Code and Codex**: Antigravity CLI `settings.json` has
+  no `failIfUnavailable` hard-fail toggle (falls back to `request-review`), no
+  `allowLocalBinding` toggle (local dev servers rely on unsandboxed review),
+  and no shell `envVars` filter (avoid exporting long-lived API tokens in shell
+  startup files). Built-in Seatbelt also blocks `bunfig.toml` by filename, so
+  colocated `jj` writes inside this dotfiles checkout still require unsandboxed
+  execution.
+
+To union-merge this baseline into a new machine's local
+`~/.gemini/antigravity-cli/settings.json` without clobbering local `/config` or
+`/permissions` state (run from the dotfiles checkout):
+
+```bash
+cfg="$HOME/.gemini/antigravity-cli/settings.json"
+[ -f "$cfg" ] || printf '{}\n' >"$cfg"
+cp -p "$cfg" "${cfg}.$(date +%Y%m%d-%H%M%S).bak"
+tmp="$(mktemp "${TMPDIR:-/tmp}/agy-settings.XXXXXX")"
+jq --arg home "$HOME" --arg repo "$PWD" '
+  def uniq_union($add): ((. // []) + $add) | reduce .[] as $x ([]; if index($x) then . else . + [$x] end);
+  .permissions.deny |= uniq_union([
+    "read_file(\($home)/.ssh)",
+    "read_file(\($home)/.aws)",
+    "read_file(\($home)/.kube)",
+    "read_file(\($home)/.codex/auth.json)",
+    "read_file(\($home)/.claude/.credentials.json)",
+    "read_file(\($home)/.cargo/credentials.toml)",
+    "read_file(\($home)/.netrc)",
+    "read_file(\($home)/.npmrc)",
+    "command(jj git push)",
+    "command(jj op abandon)",
+    "command(jj util gc)"
+  ]) |
+  .permissions.allow |= uniq_union([
+    "read_file(\($home)/.config/mise)",
+    "read_file(\($repo)/config/mise)",
+    "write_file(\($home)/.local/share/mise)",
+    "write_file(\($home)/.local/state/mise/packslip)",
+    "read_url(github.com)",
+    "read_url(githubusercontent.com)",
+    "read_url(pypi.org)",
+    "read_url(pythonhosted.org)",
+    "read_url(npmjs.org)",
+    "read_url(nodejs.org)",
+    "read_url(bun.sh)",
+    "read_url(mise.jdx.dev)",
+    "read_url(mise-versions.jdx.dev)",
+    "read_url(crates.io)",
+    "read_url(rustup.rs)",
+    "read_url(rust-lang.org)"
+  ])
+' "$cfg" >"$tmp" && chmod 600 "$tmp" && mv "$tmp" "$cfg"
+```
+
 ## Codex Config Template
 
 `config/agent/codex/config.toml` is a safe template, **not** a symlink target for
