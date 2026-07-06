@@ -24,82 +24,46 @@ allowed-tools:
 
 # jj
 
-Cross-agent topic and safety policy lives in the applicable agent instructions.
-This skill owns jj-specific mechanics.
+Follow the shared VCS policy. Before editing, check `jj st` and
+`jj log -r 'trunk()..@'` for an existing unpushed owner. Wait for concurrent
+edits to the same working copy or overlapping history before rewriting it.
 
-## Before editing
+After a long pause, confirm the workspace and topic still match the task.
+Consider `jj pull` before resuming if all local stacks can safely rebase
+onto `trunk()`. To refresh upstream without a full rebase, run `jj git fetch`
+before selecting a base. A successful pull can leave conflicts. Recheck the
+owner after syncing and [resolve conflicts](references/recovery.md#conflict-resolution-non-interactive)
+in the affected stack before continuing the task.
 
-Run `jj st` and choose the flow:
+- **One existing owner.** From a clean descendant use
+  `jj squash --into <owner> -u`. With unrelated changes in `@`, append
+  `-- <task-files>` only for files whose changes all belong to that owner.
+  For mixed hunks or multiple owners, see
+  [amendments](#amending-commits-in-a-stack).
+- **New topic.** Start in an empty `@` and describe it in place. To keep
+  unrelated changes at the leaf, use
+  `jj split -m "<component>: <title>" -- <task-files>` for separable files.
+  `jj commit` leaves an empty `@`. Use `jj new` to leave a populated change
+  behind or start from another base.
 
-- Empty `@`: it is already your new change. Describe it in place; do not run
-  `jj new` just to start work.
-- Unrelated local edits in `@`: preserve them at the leaf, then use
-  `jj split <files> -m "<component>: <title>"` to put your topic below them.
-- Continuing an unpushed topic: use the amendment guidance below and keep its
-  existing owner.
-
-`jj commit` leaves a fresh empty `@`; `jj split` leaves the unselected remainder.
-Use `jj new` to leave a populated change behind or start from a different base.
-
-## Routing
-
-| Task | Reference |
-|---|---|
-| Write / apply a commit message | `references/commit.md` |
-| Split a commit non-interactively | `references/split.md` |
-| Recover from a mistake / resolve conflicts | `references/recovery.md` |
-| Prepare / integrate / remove worker workspaces | `references/workspaces.md` |
-
-## Non-interactive forms (never open a TUI)
-
-| Command | Non-interactive form |
-|---------|---------------------|
-| `jj describe` | `-m "..."` for one line, or `--stdin` for a body |
-| `jj commit` | `-m "..."` |
-| `jj squash` | `-m "..."`; or `-u` / `--use-destination-message` only when discarding the source description is intended |
-| `jj split <files>` | specify explicit file paths |
-| `jj split` (diff-based) | see `references/split.md` |
-| `jj resolve` | see `references/recovery.md` |
-
-## Quick reminders
-- Never rewrite commits while another process edits the same working copy or
-  overlapping history; wait first. If they race, follow "Divergent change" in
-  `references/recovery.md`.
-- Discards (`abandon`, `restore`, `undo`) follow the shared VCS policy: confirm
-  the target from `jj log`, then report the operation id.
+Keep commands non-interactive. Use `-m` for messages or `jj describe --stdin`
+for a body. Use `-u` only when keeping the destination description and
+discarding the source description is intended. Otherwise supply the combined
+message. Verify the final diff and the unselected remainder.
 
 ## Amending commits in a stack
-Mutable commits can be rewritten. For a follow-up that belongs wholly to one
-known target, edit in a clean descendant and squash the change into that target.
 
-For review fixes spanning several stack commits, decide the history shape before
-rewriting:
+Never infer ownership from filenames. For multiple owners, use `jj absorb`
+only from a clean descendant when line provenance identifies the owners.
+Keep ambiguous leftovers visible. For the inspection and ordering rules see
+[stack amendments](references/split.md#stack-amendments).
 
-- **Route into existing commits:** when every hunk belongs to an existing
-  concern and line provenance can identify its owner, start from a clean
-  descendant `@`, make the edits once, then run `jj absorb`. It routes each
-  hunk to the closest mutable ancestor that last changed those lines; ambiguous
-  hunks stay in the source revision. Inspect
-  `jj --at-op=@ --ignore-working-copy op log -p -n 1`, and keep
-  ambiguous leftovers together as one visible fixup unless ownership is proven.
-- **Keep one visible fixup:** when the change is cross-cutting, ambiguous, or
-  should remain independently reviewable, keep the source revision as one
-  fixup at the stack tip and do not run `jj absorb`.
+## References
 
-Do not distribute review fixes into ancestors by file path. A single file can
-contain hunks owned by several commits, so path-based squashes can move later
-work into an earlier concern and cascade conflicts through every descendant.
-Never guess ownership from filenames.
-
-For a bad distribution, use
-[recovery.md](references/recovery.md#bad-review-fix-distribution).
-
-Use `jj squash -u` / `--use-destination-message` only when the destination
-description is already the right final message; it keeps the destination
-description and discards the source description. If both descriptions contain
-useful context, write the combined message explicitly with `-m` instead.
-
-When several commits squash into the same ancestor, squash the one closest to
-it first (bottom-most). Starting from a higher one rewrites the ancestor and
-transiently conflicts everything in between; the conflicts auto-resolve as the
-remaining squashes land, but the intermediate states are noisy and risky.
+- [Commit messages](references/commit.md)
+- [Mixed changes](references/split.md)
+- [Conflict resolution, races and rollback](references/recovery.md).
+  Use `jj resolve --list` to inspect conflicts. Bare `jj resolve` opens an
+  editor. Confirm discard targets in `jj log` and report the operation ID.
+- [Worker workspaces](references/workspaces.md). Choose the base before
+  dispatch and verify it and the workspace root before any edits.

@@ -34,9 +34,9 @@ its stack-tip **commit ID**.
   target operation.
 
 ## Conflict resolution (non-interactive)
-- Use `jj resolve --list` to enumerate conflicts. In jj 0.45.1 (verified
-  2026-10-08), exit 2 with `No conflicts found at this revision` means clear;
-  inspect the diagnostic rather than treating every nonzero exit as a conflict.
+- Use `jj resolve --list` to enumerate conflicts. Exit 2 with
+  `No conflicts found at this revision` means clear (verified with jj 0.48.0
+  on 2026-12-12). Check the diagnostic before interpreting the exit status.
 - Compare both sides with their common base and owning commits before editing.
   Re-evaluate the merged intent; preserve compatible changes and ask when a
   material semantic choice remains.
