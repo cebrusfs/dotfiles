@@ -23,9 +23,13 @@ Assign one owner per outcome, including verification. Batch items with
 the same acceptance rule. Agree on shared contracts before edits.
 
 For an isolated change with authorized writes, give the worker both the
-implementation and focused tests. Distribute parallel changes across
-subscriptions using [Routes](#routes). Give reviewers distinct risks to
-check unless a second opinion on the same risk is the goal.
+implementation and focused tests. The lead decides how to split the work;
+for a batch of independent edits — especially behind a slow or single-slot
+test runner — one option is to fan edits out across isolated workspaces,
+defer shared or heavy test suites, then rebase them together and verify
+once. Distribute parallel changes across subscriptions using
+[Routes](#routes). Give reviewers distinct risks to check unless a second
+opinion on the same risk is the goal.
 
 Start fresh for self-contained tasks and blind reviews. Omit prior verdicts
 from blind reviews.
