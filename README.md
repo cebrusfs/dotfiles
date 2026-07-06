@@ -15,12 +15,32 @@ p10k configure
 
 # Re-create symlinks only (no package installs)
 bin/dotbot -d . -c install-conf/dotbot.conf.yaml
+```
 
-# Install Homebrew packages (macOS) — pick the context
-brew bundle install -v --no-lock --file="homebrew/Brewfile.home"   # personal
-brew bundle install -v --no-lock --file="homebrew/Brewfile.work"   # work
-brew bundle install -v --no-lock --file="homebrew/Brewfile.min"    # minimal/server
-brew bundle install -v --no-lock --file="homebrew/Brewfile.ctf"    # CTF/security
+### Homebrew (macOS)
+
+From the repository root, link this machine's profile to `~/.Brewfile` once.
+This example selects `home`. You can also choose `work`, `min`, or `ctf`.
+
+```sh
+ln -s "$PWD/homebrew/Brewfile.home" "$HOME/.Brewfile"
+```
+
+Install the selected profile from any directory.
+
+```sh
+brew bundle install -v --global
+```
+
+#### Fallback with an explicit Brewfile
+
+From the repository root, run the command for the profile you want to install.
+
+```sh
+brew bundle install -v --file="homebrew/Brewfile.home"   # personal
+brew bundle install -v --file="homebrew/Brewfile.work"   # work
+brew bundle install -v --file="homebrew/Brewfile.min"    # minimal/server
+brew bundle install -v --file="homebrew/Brewfile.ctf"    # CTF/security
 ```
 
 ## Where things live

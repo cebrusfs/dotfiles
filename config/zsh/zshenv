@@ -15,9 +15,6 @@ export COPYFILE_DISABLE=true
 # Homebrew: cask: Change default app install directory
 export HOMEBREW_CASK_OPTS="--appdir=~/Applications"
 
-# GPG
-export GPG_TTY=`tty`
-
 # Corp tool configuration
 # roadwarrior (rw)
 export AUTH_CHECK_REMAINING=true

@@ -36,13 +36,6 @@ set -gx COPYFILE_DISABLE true
 # Homebrew: cask: Change default app install directory
 set -gx HOMEBREW_CASK_OPTS "--appdir=~/Applications"
 
-# GPG
-set -l __fish_dotfiles_gpg_tty (tty 2>/dev/null)
-if test $status -eq 0
-    set -gx GPG_TTY $__fish_dotfiles_gpg_tty
-end
-set -e __fish_dotfiles_gpg_tty
-
 # Browser
 if test -z "$BROWSER"; and test (uname -s 2>/dev/null) = Darwin
     set -gx BROWSER open
