@@ -1,7 +1,8 @@
 ---
 name: gh-cli
 description: >-
-  Manage GitHub issues using `gh` CLI — CRUD, labels, native dependencies, sub-issues. Use this skill whenever you need to create, list, view, close, or manage GitHub issues, track task dependencies, manage epics, or link parent/child issues — even if the user just says "create a task", "what's blocking this", or "show me open issues".
+  Use gh for GitHub issues, labels, dependencies, epics, sub-issues, and issue
+  reports. Also use for posting issue or PR text with the GitHub CLI.
 allowed-tools:
   - Read(~/.claude/skills/gh-cli/**)
   - Read(~/**/config/agent/skills/gh-cli/**)
@@ -9,113 +10,82 @@ allowed-tools:
 
 # gh-cli
 
-## Prerequisites
-- `gh auth status` — must be authenticated
-- Run from inside the repository (scripts use `{owner}/{repo}` context)
+Run in the target repository or specify `-R OWNER/REPO` for issue and PR
+commands. Use `--json` for reads. Writes, including relationship changes,
+comments and PR creation, require explicit user instruction. Follow the
+repository's implementation and close workflow, including automatic closure
+via `Closes #N` when specified.
 
-## Codex Sandbox Auth Recovery
-- If `gh auth status`, any `gh ...` command, or `scripts/gh_issue.sh` fails with `The token ... is invalid` inside Codex, do not immediately tell the user to run `gh auth login`; first consider sandboxed network/auth reachability problems.
-- Remember that `web_search = "live"` only affects the agent's web-search tool; it does not grant network access to spawned CLI commands. Some `gh` failures caused by blocked command network can look like invalid-token or auth failures.
-- If the command is necessary for the user's request and fails with an invalid token, missing token, not authenticated, credential/keyring, network, or credential helper error, request a one-command sandbox escalation for the same command. Use `sandbox_permissions: "require_escalated"` with a justification such as: `gh may need GitHub network/keyring access outside the current sandbox; allow running this command outside the sandbox?`
-- Keep the escalation narrow: only the command needed for the user's current request. For repeated reads, prefer a subcommand prefix such as `["gh", "issue", "view"]` or `["gh", "pr", "check"]`; avoid a broad `["gh"]` prefix rule.
-- Write commands still need explicit user instruction before they are run or retried outside the sandbox.
-- If the escalated retry also fails with the same auth/token error, then treat the credential as genuinely unavailable or invalid and ask the user to refresh authentication.
+## Issues
 
-## Rules
-- Always `--json` when reading; on create/edit always pass `--title` and a body
-  flag (see [Body Files](#body-files)) so `gh` never opens an interactive prompt.
-- Use `scripts/gh_issue.sh` for dependencies and sub-issues — `gh issue` has no native support
-- Dependency and sub-issue requests must be written to GitHub issue metadata with the CLI script, not only described in the issue body, checklist, or comments.
-- sub-issue = hierarchy (epic→task); blocked-by = sequential ordering. Don't conflate
-- Write actions (create/edit/close/comment/label/assign, dependency changes, sub-issue changes, PR creation) still require explicit user instruction.
+Supply a title and body on creation. On edit, pass only the requested
+fields. These are independent examples.
+
+```bash
+gh issue list --state open --limit 20 --json number,title,state,labels,assignees
+gh issue view 12 --json title,body,state,labels
+gh issue create --title "Fix export" --body-file "$body_file" --label bug --assignee @me
+gh issue edit 12 --add-label bug --remove-label needs-triage
+gh issue close 12 --reason completed
+gh issue reopen 12
+```
+
+## Relationships
+
+Write links as GitHub metadata. Hierarchy groups work, while dependencies
+specify ordering. Use full issue URLs for cross-repository links.
+
+```bash
+gh issue view 12 --json parent,subIssues,subIssuesSummary,blockedBy,blocking
+
+# Issue 12 waits for 7 and 9.
+gh issue edit 12 --add-blocked-by 7,9
+gh issue edit 12 --remove-blocked-by 7
+
+# The same link to 7, viewed from the blocker.
+gh issue edit 7 --add-blocking 12
+gh issue edit 7 --remove-blocking 12
+
+# Check each existing child's parent before attaching it.
+gh issue view 15 --json parent
+gh issue edit 15 --parent 3
+gh issue edit 15 --remove-parent
+gh issue edit 3 --add-sub-issue 15,16
+gh issue edit 3 --remove-sub-issue 15,16
+
+# When the referenced issues already exist, link during creation.
+gh issue create --title "Fix export" --body-file "$body_file" --parent 3 --blocked-by 7,9
+```
+
+- A child has one parent. Both `--parent` and `--add-sub-issue` can replace it.
+  Compare the existing parent URL, skip an existing match and confirm a move
+  if the request doesn't cover replacing the current parent.
+- If targets don't exist yet, create them first and link by number or URL.
+  A failed create can still leave an issue, and a batch can partly succeed.
+  On errors or ambiguous results, check what landed before retrying only the
+  missing operations. Avoid a routine second read after clear success.
+- For `subIssues`, `blockedBy` and `blocking`, compare the length of `nodes`
+  with `totalCount` before claiming a complete list. See
+  [pagination, threads, reports and PR queries](examples/issues_metadata_examples.md).
 
 ## Body Files
 
-Every text-bearing write (`gh issue create/edit/comment`,
-`gh pr create/edit/comment`, `gh pr review`) takes its body from
-`--body-file <file>`, written with the agent's file-writing tool and kept
-local unless the user asks to commit it. Inline `--body` / `-b` is only for
-one short line of letters, digits, spaces, and `. , : ; ! ? - _ /`; anything
-else (quotes, Markdown, links, code, `$`, backticks, backslashes, other shell
-metacharacters, or newlines) goes in a file, because the shell interprets it
-inside an argument. Never build the body inside the `gh` argument with a
-heredoc, command substitution, `printf`, `echo`, or `cat`.
+For bodies on `gh issue create/edit/comment` and
+`gh pr create/edit/comment/review`, use `--body-file "$body_file"`. Write
+the file with the agent's file-writing tool and keep it local unless asked
+to commit it. Inline `--body` / `-b` is only for one short line of letters,
+digits, spaces and `. , : ; ! ? - _ /`. Put links, Markdown, code, quotes,
+shell metacharacters and multiline text in a file. Never build the body
+inside the argument using a heredoc, command substitution, `printf`, `echo`
+or `cat`.
 
-```bash
-gh issue comment 123 --body-file <comment.md>
-gh pr create --title "..." --body-file <body.md>
-gh pr comment 123 --body-file <comment.md>
-```
+## Codex sandbox recovery
 
-## CRUD
-
-```bash
-gh issue create  --title "..." --body-file <body.md> [--label "bug"] [--assignee "@me"]
-gh issue list    --state open --limit 20 --json number,title,state,labels,assignees
-gh issue view    123 --json title,body,state,labels
-gh issue edit    123 --title "..." --body-file <body.md> --add-label "bug" --remove-label "needs-triage"
-gh issue close   123 --reason completed   # or: not_planned
-gh issue reopen  123
-```
-
-## Extended Operations (`scripts/gh_issue.sh`)
-
-The script lives in `scripts/` beside this SKILL.md. Resolve it against the
-directory this skill was loaded from (the host reports that directory when it
-loads the skill), so a user-level install and a repository-vendored copy each
-run their own script.
-
-This skill pre-approves no Bash command: raw `gh` reads use the host's inspection rules, and the helper script and every write go through its normal review.
-
-```bash
-S=<skill-dir>/scripts/gh_issue.sh   # <skill-dir>: the directory holding this SKILL.md
-
-# Full thread dump — body + all comments, multiple issues in one GraphQL call
-$S --dump  <issue_num...>
-
-# JSON reads
-$S --list-blocked-by   <issue>          # → [{number,title,state}]
-$S --list-blocking     <issue>          # → [{number,title,state}]
-$S --list-sub-issues   <issue>          # → [{number,title,state}]
-$S --show-parent       <issue>          # → {parent, sub_issues_summary}
-
-# Rich multi-issue view (single GraphQL call)
-$S --relations  <issue_num...>          # parent/sub-issues/blockedBy
-$S --report     [limit=20]              # compact: "#N [STATE] title [labels]"
-$S --report     [limit=20] --human      # Markdown table (for display to user)
-
-# Writes (support multiple targets)
-$S --add-dependency    <issue> <blocker...>
-$S --remove-dependency <issue> <blocker...>
-$S --add-sub-issue     <parent> <child...>
-$S --remove-sub-issue  <parent> <child...>
-```
-
-Each issue has at most one parent. Re-parent = remove old, then add new.
-
-## Creating Issues With Relations
-
-When creating tickets that have dependencies or parent/child relationships:
-
-1. Create every needed issue with `gh issue create --title "..." --body-file <body.md>`.
-2. Write relationships into GitHub metadata with `scripts/gh_issue.sh`.
-3. Verify with `--relations`, `--list-blocked-by`, `--list-blocking`, or `--show-parent`.
-
-```bash
-# #12 cannot start until #7 and #9 are done.
-$S --add-dependency 12 7 9
-
-# #15 and #16 are child tasks under epic #3.
-$S --add-sub-issue 3 15 16
-```
-
-Dependency direction: `--add-dependency <issue> <blocker...>` means `<issue>` is blocked by each `<blocker>`.
-
-## Reference
-Advanced filtering, jq patterns, GraphQL, PR queries: `examples/issues_metadata_examples.md`
-
-## Issue resolution flow
-This skill covers issue CRUD and metadata only. When a repo's agent guide or
-skills define their own implementation workflow, that workflow owns the
-plan → implement → verify → close loop and its close semantics (such as
-auto-close via `Closes #N`); do not manually `gh issue close` around it.
+Network and keyring restrictions can look like invalid credentials. For a
+necessary command that fails this way, request a one-command escalation
+(`sandbox_permissions: "require_escalated"`) with a justification. Keep any
+reusable prefix specific to a read subcommand such as `gh issue view`.
+Writes and retries still require explicit authorization and the partial
+failure check above. If authentication still fails, check the active
+account with `gh auth status --active --hostname HOST` before suggesting
+a login refresh.

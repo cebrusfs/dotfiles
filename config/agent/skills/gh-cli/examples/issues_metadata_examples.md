@@ -1,84 +1,74 @@
-# GitHub CLI — Reference Examples
+# GitHub CLI read examples
 
-Advanced patterns for filtering, jq formatting, GraphQL, and PR queries.
+Run in the target repository. Set an explicit `--limit` on lists and
+describe results as a sample if the limit could truncate them.
 
-## 1. Advanced Issue Filtering
+## Threads and relationships
 
-### Filter Issues by Label and State
-Find all closed `bug` issues in a repository:
-```bash
-gh issue list -R <owner>/<repo> --state closed --label "bug" --json number,title,closedAt
-```
-
-### Search Issues by Author
-Get all open issues authored by a specific developer:
-```bash
-gh issue list -R <owner>/<repo> --author "octocat" --json number,title
-```
-
-### Search Issues with Complex Queries (using `--search`)
-Find issues containing a specific phrase and tagged with both `high-priority` and `bug`:
-```bash
-gh issue list -R <owner>/<repo> --search "out of memory label:high-priority label:bug" --json number,title
-```
-
----
-
-## 2. Custom Output Formatting with `jq`
-
-### Extract a Simple Flat List of Labels
-List all unique labels present in the last 30 issues:
-```bash
-gh issue list -R <owner>/<repo> -L 30 --json labels --jq '.[].labels[].name' | sort -u
-```
-
-### Format Issues list into a Markdown Table
-Generate a nicely formatted markdown table of the latest 5 issues:
-```bash
-echo -e "| ID | Title | State |\n|---|---|---|"
-gh issue list -R <owner>/<repo> -L 5 --json number,title,state --jq '.[] | "| \(.number) | \(.title) | \(.state) |"'
-```
-
-### Export Issues with Assigned Developers to TSV
-Ideal for copy-pasting into sheets/docs:
-```bash
-gh issue list -R <owner>/<repo> --json number,title,assignees --jq '.[] | [.number, .title, (.assignees | map(.login) | join(", "))] | @tsv'
-```
-
----
-
-## 3. Querying Pull Request Metadata
-
-### List PRs Targeting a Specific Base Branch (e.g. `main`)
-```bash
-gh pr list -R <owner>/<repo> --base main --json number,title,headRefName
-```
-
-### Check Open PRs that Have Failing Status Checks
-```bash
-gh pr list -R <owner>/<repo> --state open --json number,title,statusCheckRollup --jq '.[] | select(.statusCheckRollup.state == "FAILURE") | [.number, .title] | @tsv'
-```
-
-### List All Merged PRs in the Last 7 Days
-```bash
-gh pr list -R <owner>/<repo> --state merged --json number,title,mergedAt --jq '.[] | select(.mergedAt > (now - 7*24*3600 | strflocaltime("%Y-%m-%dT%H:%M:%SZ"))) | [.number, .title, .mergedAt] | @tsv'
-```
-
----
-
-## 4. GraphQL (ad-hoc, no script)
-
-Use only when REST endpoints are insufficient. Relationships are better handled via `gh_issue_manager.sh`.
+For several issues, request just the fields needed per issue. The first
+example emits one JSON object per thread, including paginated comments.
 
 ```bash
-# Fetch node IDs (needed for mutations)
-gh api graphql -f query='{ repository(owner:"X",name:"Y"){ a:issue(number:1){id} b:issue(number:2){id} } }'
+for n in 12 15 16; do
+    gh issue view "$n" --json number,title,state,author,createdAt,body,comments || exit 1
+done
 
-# Mutations
-#   addBlockedBy(input:{issueId:"<ID>", blockingIssueId:"<ID>"})
-#   addSubIssue(input:{issueId:"<PARENT_ID>", subIssueId:"<CHILD_ID>", replaceParent:true})
-#   ⚠️ addSubIssue without replaceParent:true fails if child already has a parent
-
-# Read connections (require first:/last: for pagination)
-#   issue { parent{number} blockedBy(first:10){nodes{number}} subIssues(first:10){nodes{number}} subIssuesSummary{completed total} }
+gh issue list --limit 20 --json number,parent,subIssues,blockedBy,blocking
 ```
+
+For a truncated relationship, fetch all pages of that connection. Use
+`dependencies/blocked_by` for prerequisites, `dependencies/blocking` for
+downstream issues or `sub_issues` for children. Preserve URLs since numbers
+can repeat across repositories. Discard partial output on failure.
+
+```bash
+set -o pipefail
+gh api --paginate --slurp 'repos/{owner}/{repo}/issues/12/dependencies/blocked_by' |
+    jq '[.[][] | {number,title,state,html_url}]'
+```
+
+## Filtering and reports
+
+```bash
+gh issue list --state closed --label bug --limit 30 --json number,title,closedAt
+gh issue list --author octocat --limit 30 --json number,title
+gh issue list --search '"out of memory" label:high-priority label:bug' --limit 30 --json number,title
+gh issue list --limit 30 --json labels --jq '[.[].labels[].name] | unique[]'
+
+# Compact report
+gh issue list --limit 20 --json number,state,title,labels,assignees --jq '
+  .[] | ["#\(.number) [\(.state)]", .title, (.labels | map(.name) | join(",")),
+          (.assignees | map("@" + .login) | join(","))] | map(select(length > 0)) | join(" ")'
+
+# Markdown table
+gh issue list --limit 20 --json number,state,title,labels,assignees --jq '
+  "| ID | State | Title | Labels | Assignees |", "|---|---|---|---|---|",
+  (.[] | [.number, .state, .title, (.labels | map(.name) | join(", ")),
+          (.assignees | map(.login) | join(", "))]
+   | map(tostring | split("|") | join("&#124;")) | "| " + join(" | ") + " |")'
+
+gh issue list --limit 30 --json number,title,assignees --jq '
+  .[] | [.number, .title, (.assignees | map(.login) | join(", "))] | @tsv'
+```
+
+## Pull requests
+
+```bash
+gh pr list --base main --limit 30 --json number,title,headRefName
+
+# Returned PRs with a failed check run or failure/error commit status
+gh pr list --state open --limit 30 --json number,title,statusCheckRollup --jq '
+  .[] | select(any(.statusCheckRollup[]?;
+    .conclusion == "FAILURE" or .state == "FAILURE" or .state == "ERROR"))
+  | [.number, .title] | @tsv'
+
+# Returned PRs merged in the past seven days, comparing UTC instants
+gh pr list --state merged --limit 100 --json number,title,mergedAt --jq '
+  .[] | select(.mergedAt and ((.mergedAt | fromdateiso8601) >= (now - 7*24*3600)))
+  | [.number, .title, .mergedAt] | @tsv'
+```
+
+[Native issue flags](https://cli.github.com/manual/gh_issue_edit),
+[query limits](https://github.com/cli/cli/blob/v2.106.0/api/query_builder.go#L433-L444)
+and [comment pagination](https://github.com/cli/cli/blob/v2.106.0/pkg/cmd/issue/view/http.go)
+verified with gh 2.106.0 on 2026-12-12.
