@@ -48,6 +48,37 @@ function update_submodule() {
     git submodule foreach --recursive git submodule update --init
 }
 
+# Moving a submodule checkout does not update the commit pinned by this
+# repository, and `jj st` does not list the difference. Show how to commit it
+# instead of committing here, where every machine would create its own commit.
+function report_submodule_pins() {
+    local moved local_edits=""
+
+    moved=$(git diff --no-ext-diff --submodule=log --ignore-submodules=dirty HEAD -- modules |
+        sed -n 's/:$//; s/^Submodule /  /p')
+    if [[ -z "$moved" ]]; then
+        return 0
+    fi
+
+    warn "Submodule checkouts differ from their committed pins:"
+    printf "%s\n\nTo commit the new pins, run in %s:\n\n" "$moved" "$PWD" >&2
+
+    # jj cannot commit submodules, so this needs `git commit`. Step off a
+    # working-copy commit that has content first, or jj leaves it behind as a
+    # sibling and copies its edits into a new one.
+    if is_jj_checkout; then
+        local_edits=$(jj log --no-graph -r '@ ~ (empty() & description(exact:""))' -T 'change_id.short()')
+    fi
+    if [[ -n "$local_edits" ]]; then
+        echo "  jj new @-" >&2
+    fi
+    echo "  git commit -m 'submodules: uprev' -- modules" >&2
+    if [[ -n "$local_edits" ]]; then
+        echo "  jj rebase -s $local_edits -o @-" >&2
+        echo "  jj edit $local_edits" >&2
+    fi
+}
+
 # Hard reset submodules to the committed state (unused by default, but available for recovery)
 function restore_submodule() {
     git submodule sync --recursive
@@ -80,6 +111,9 @@ function main() {
     update_dev_tools
     apply_codex_config
     apply_antigravity_settings
+
+    # Last, so that the output above does not scroll it away
+    report_submodule_pins
 
     # shellcheck disable=SC2119
     popd >/dev/null
