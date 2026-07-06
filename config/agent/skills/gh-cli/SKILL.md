@@ -4,7 +4,7 @@ description: >-
   Use gh for GitHub issues, labels, dependencies, epics, sub-issues, and issue
   reports. Also use for posting issue or PR text with the GitHub CLI.
 allowed-tools:
-  - Read(~/.claude/skills/gh-cli/**)
+  - Read(~/.claude/skills/dotfiles/skills/gh-cli/**)
   - Read(~/**/config/agent/skills/gh-cli/**)
 ---
 

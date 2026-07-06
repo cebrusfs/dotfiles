@@ -19,7 +19,11 @@
 
 - create:
     ~/.agents:
+    ~/.agents/skills:
+        mode: 0700
     ~/.claude:
+    ~/.claude/skills:
+        mode: 0700
     ~/.codex:
     ~/.gemini:
     ~/.gemini/antigravity:
@@ -102,7 +106,14 @@
         backup: true
     ~/.claude/statusline-command.sh: config/agent/claude/statusline-command.sh
     ~/.claude/rules: config/agent/rules
-    ~/.claude/skills: config/agent/skills
+    # Keep sync and imports in client-owned directories. Never create a
+    # child link through a legacy parent symlink into the checkout.
+    ~/.claude/skills/dotfiles:
+        path: config/agent
+        if: 'test ! -L "$HOME/.claude/skills"'
+    ~/.agents/skills/dotfiles:
+        path: config/agent/skills
+        if: 'test ! -L "$HOME/.agents/skills"'
     ~/.codex/AGENTS.md: config/agent/global.md
     ~/.codex/hooks.json: config/agent/codex/hooks.json
     ~/.codex/rules/agent.rules: config/agent/codex/rules/agent.rules
@@ -110,7 +121,6 @@
         path: config/agent/global.md
         force: true
         backup: true
-    ~/.agents/skills: config/agent/skills
     ~/.gemini/config/skills: config/agent/skills
     ~/.gemini/antigravity/skills: config/agent/skills
     ~/.gemini/antigravity-cli/skills: config/agent/skills

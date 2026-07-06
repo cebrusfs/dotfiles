@@ -5,7 +5,7 @@ description: >-
   skills, hooks, MCP or other repository configuration for Claude Code,
   Codex and Antigravity.
 allowed-tools:
-  - Read(~/.claude/skills/repo-agent-config/**)
+  - Read(~/.claude/skills/dotfiles/skills/repo-agent-config/**)
   - Read(~/**/config/agent/skills/repo-agent-config/**)
 ---
 

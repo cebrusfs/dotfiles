@@ -2,5 +2,5 @@ interface:
   display_name: "GitHub Issues"
   short_description: "Manage GitHub issues with gh"
   default_prompt: >-
-    Use $gh-cli to manage GitHub issues and dependencies. Follow its Body Files
-    section for body arguments and local staging.
+    Use the gh-cli skill to manage GitHub issues and dependencies. Follow its
+    Body Files section for body arguments and local staging.

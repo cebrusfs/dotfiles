@@ -6,7 +6,7 @@ description: >-
   agent guidance and skills. Skip one-off tasks, transient failures, and
   private details.
 allowed-tools:
-  - Read(~/.claude/skills/learn/**)
+  - Read(~/.claude/skills/dotfiles/skills/learn/**)
   - Read(~/**/config/agent/skills/learn/**)
 ---
 
@@ -48,13 +48,14 @@ when it asks for the guidance to change.
 
 ## Routing
 
-Resolve the shared dotfiles checkout; the adapters under `~/.claude`,
-`~/.codex`, `~/.agents`, and `~/.gemini` are symlinks into it. Stop and report
-if this fails rather than editing a guessed path:
+Resolve the shared checkout through the managed link. Stop and report a
+failed check. Never edit an imported copy or a plugin cache.
 
 ```bash
-src=$(cd "$(readlink -f ~/.agents/skills)/../../.." && pwd) &&
-    test -f "$src/config/agent/global.md" || echo "shared source not found" >&2
+skills=~/.agents/skills/dotfiles
+test -L "$skills" && src=$(cd -P "$skills/../../.." && pwd -P) &&
+    test "$skills" -ef "$src/config/agent/skills" &&
+    test -f "$src/config/agent/global.md"
 ```
 
 | Lesson is about | Owner (under `$src` unless stated) |
@@ -89,8 +90,8 @@ updates. Answer explicit requests to remember or audit directly.
 
 | Host | Invoke | Native mechanics |
 |---|---|---|
-| Claude Code | `/learn [lesson]` | the `skill-creator` skill scaffolds a skill (account-synced as `anthropic-skills:skill-creator`, or the marketplace plugin when enabled); `/doctor prompt-audit [path]` (v2.1.283+) finds stale or contradictory instructions; auto memory `feedback` notes under `~/.claude/projects/<project>/memory/` are candidates |
-| Codex | `$learn` | `$skill-creator` scaffolds a skill; local memories (`/memories`) are candidates |
+| Claude Code | `/dotfiles:learn [lesson]` | the `skill-creator` skill scaffolds a skill (account-synced as `anthropic-skills:skill-creator`, or the marketplace plugin when enabled); `/doctor prompt-audit [path]` (v2.1.283+) finds stale or contradictory instructions; auto memory `feedback` notes under `~/.claude/projects/<project>/memory/` are candidates |
+| Codex | Select `dotfiles:learn` from the skills menu | `$skill-creator` scaffolds a skill; local memories (`/memories`) are candidates |
 | Antigravity | `learn` skill, or the host's proposal flow | Use the host's proposal UI when it offers one |
 
 Audit on request or after a misfire: run the host's audit first, read its

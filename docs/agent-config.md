@@ -16,21 +16,63 @@ Tool-specific home directories are only adapters.
 skills under `~/.codex/skills`; Codex keeps its own state, cache, and bundled
 system skills there.
 
+## Local skills
+
+Add `config/agent/skills/<name>/SKILL.md` with a name and description.
+The [local manifest](../config/agent/.claude-plugin/plugin.json) names the
+collection `dotfiles`. No per-skill links, marketplace install, release or
+version bump is needed. Each skill remains eligible for individual automatic
+selection. Keep hooks and permissions in their existing host adapters.
+
+| Client | Discovery and refresh |
+|---|---|
+| Claude Code | Loads the checkout as a [skills-directory plugin](https://code.claude.com/docs/en/plugins/create#make-a-plugin-load-in-every-session). Use `/reload-plugins` after edits. Invoke `/dotfiles:jj` or `/jj` when unambiguous. |
+| Codex and ChatGPT Desktop | Scan the [local skills](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) directly. Select a skill with `$` in Codex CLI or `@` in ChatGPT. Restart if the change is missing. This setup does not sync to web or mobile. |
+| Antigravity | Continue using the existing direct links to the skills tree. |
+
+Check discovery locally without a model call:
+
+```bash
+claude plugin details dotfiles
+codex debug prompt-input | rg -o 'dotfiles:[a-z0-9-]+: \(file: [^)]*\)'
+```
+
+On 2026-12-12, Claude Code 2.1.345 and Codex 0.177.1 (CLI and the binary
+bundled with ChatGPT Desktop) discovered all five skills. In a running
+Codex app server, the cached list still missed a new skill after 12.5 seconds.
+A fresh scan picked it up. Use a new session to verify changes to the linked
+tree before diagnosing a missing skill.
+
 For delegation maintenance, see the [model selection research](../config/agent/skills/agent-delegate/references/model-research.md).
 The skill loads the task table without importing the research notes.
+
+### One-time migration
+
+Keep `~/.claude/skills` and `~/.agents/skills` as real directories so client
+sync, trash and imports stay out of the checkout. On older machines:
+
+1. Check each parent with `ls -ld`. Replace a legacy symlink only if it
+   resolves to this checkout's `config/agent/skills`. Unlink just the link
+   and create the directory. Preserve any client-owned data, including
+   Claude's `synced/` and `.trash/`, without overwriting existing files.
+2. Remove only old individual Claude symlinks that resolve to the matching
+   shared skills. Dotbot's clean step leaves links with valid targets alone.
+3. Run the [Dotbot create and link steps](../AGENTS.md#key-commands).
+   The [mappings](../install-conf/dotbot.conf.yaml) skip either child link
+   while its parent is still a symlink to prevent writing into the checkout.
 
 ## Skill Resource Reads
 
 Each managed custom skill declares its own Claude Code `Read(...)` rules in
-`allowed-tools`, covering its installed `~/.claude/skills/<skill>/` path and
+`allowed-tools`, covering its `~/.claude/skills/dotfiles/skills/<skill>/` path and
 the matching `config/agent/skills/<skill>/` subtree in any checkout under the
 home directory. This covers symlink and resolved paths without assuming the
 checkout location. Other checkouts of the same skill also match; checkouts
 outside the home directory need a separate read rule.
 
 These rules pre-approve recursive reads during the turn that invokes the skill
-through Claude Code's Skill tool or `/skill-name`. Reading `SKILL.md` directly
-does not activate its frontmatter. The grant clears on the next user message;
+through Claude Code's Skill tool or `/dotfiles:skill-name`. Reading `SKILL.md`
+directly does not activate its frontmatter. The grant clears on the next user message;
 existing deny and ask rules still apply. See Claude Code's
 [skill permissions](https://code.claude.com/docs/en/skills#pre-approve-tools-for-a-skill)
 and [symlink checks](https://code.claude.com/docs/en/permissions#symlinks).

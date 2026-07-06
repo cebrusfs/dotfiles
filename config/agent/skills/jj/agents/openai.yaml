@@ -1,4 +1,4 @@
 interface:
   display_name: "jj"
   short_description: "Jujutsu workflows and recovery"
-  default_prompt: "Use $jj to plan or repair a Jujutsu workflow."
+  default_prompt: "Use the jj skill to plan or repair a Jujutsu workflow."

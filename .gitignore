@@ -16,5 +16,6 @@ config/zsh/config.local.zsh
 config/fish/config.local.fish
 config/fish/config.corp.fish
 
-# Claude sync writes runtime skills through the shared skills symlink.
+# Protect runtime data left by the legacy Claude skills directory link.
 config/agent/skills/synced/
+config/agent/skills/.trash/

@@ -3,7 +3,7 @@ name: jj
 description: >-
   Use before editing a jj repository or rewriting its history. Covers working-copy flow, topic amendments, non-interactive commits and splits, conflict resolution, and recovery. Routine read-only probes do not require it.
 allowed-tools:
-  - Read(~/.claude/skills/jj/**)
+  - Read(~/.claude/skills/dotfiles/skills/jj/**)
   - Read(~/**/config/agent/skills/jj/**)
 ---
 

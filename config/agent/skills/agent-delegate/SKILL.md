@@ -2,7 +2,7 @@
 name: agent-delegate
 description: Use before delegating to a native subagent or another provider's CLI. Covers batching, model and quota choices, worker scope, and Claude and Codex CLI recipes.
 allowed-tools:
-  - Read(~/.claude/skills/agent-delegate/**)
+  - Read(~/.claude/skills/dotfiles/skills/agent-delegate/**)
   - Read(~/**/config/agent/skills/agent-delegate/**)
 ---
 
