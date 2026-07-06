@@ -12,18 +12,11 @@ allowed-tools:
 
 # learn
 
-Policy layer only: the host's own tools do the mechanics (see
-[Hosts](#hosts)). This skill decides where a lesson lives, what may change
-without asking, and how it lands in the shared repository.
-
 ## Rules
 
-- Fix the current task's result first; then persist, in the same session.
-- A lesson is reusable when it would change behavior in a later task. Skip
-  one-offs, transient failures, and incident narratives, and say so. If current
-  guidance already covers it, treat the event as a missed application:
-  remediate (re-present the change as a proposal, or reverse your own unpushed
-  edit) and reword only what misled.
+- Fix the current result first. Skip one-offs and transient failures. If
+  existing guidance already covers the case, apply it and only revise
+  wording that was misleading.
 - Persist the scope the user stated; offer any generalization as a proposal.
 - Replace stale text in place; no diaries or lessons lists. English, ~80
   columns, `~/…` or `<repo>/…` placeholders, volatile facts dated with their
@@ -85,9 +78,11 @@ skill descriptions are strict, skill bodies have a tripwire). Read the result
 back and validate a behavior change with a case proportional to its risk.
 Commit per that repository's `AGENTS.md` (`agent:` for cross-agent guidance,
 otherwise the file's component such as `jj:`) following the `jj` skill flow;
-preserve unrelated dirty files; do not push. Report the lesson, the file and
-section, the authority relied on, and anything proposed but not applied. The
-VCS log of the owning file is the history of lessons.
+preserve unrelated dirty files; do not push.
+
+For automatic learning, briefly report only what changed and where, a
+proposal that needs a decision, or a blocker. Skip routine no-change
+updates. Answer explicit requests to remember or audit directly.
 
 ## Hosts
 

@@ -110,12 +110,10 @@ for model selection, CLI recipes, and worker boundaries.
   question to answer.
 * Diagnose failures before retrying; change approach when the evidence calls
   for it.
-* When a correction, an override, or a non-obvious fix is reusable, run the
-  `learn` skill in the same session: fix the current result, then update the
-  owning guidance and report what changed. A narrow preference correction
-  authorizes its own update; ask before changing safety, permissions, model
-  routing, or other policy, or when the intended preference is unclear. `learn`
-  owns routing, scope limits, and the audit of this guidance.
+* When corrected, given an override or preference, or after verifying a
+  non-obvious fix, consider whether it would change a future task. If so,
+  use `learn` before finishing. Ask before changing safety, permissions,
+  model routing or other policy, or when the intended preference is unclear.
 * Before claiming completion, verify the requested outcome with relevant
   checks, observed behavior, or direct read-back. State any unverified part.
 

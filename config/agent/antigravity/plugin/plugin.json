@@ -1,5 +1,5 @@
 {
   "name": "dotfiles-agent",
   "displayName": "Dotfiles agent hooks",
-  "description": "Runs the dotfiles repository's shared agent hooks in Antigravity and Jetski: the jj safety guard, the commit message check, the commit nudge, and the learn nudge."
+  "description": "Runs the shared jj safety guard, commit message check and commit reminder in Antigravity and Jetski."
 }
