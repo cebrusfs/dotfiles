@@ -6,11 +6,13 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import re
+import shutil
 import signal
 import subprocess
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 
 SCRIPT = Path(__file__).with_name("run-batch.sh")
@@ -164,6 +166,58 @@ printf 'sess-%s-%s\\n' "{account}" "$name" >"$dir/session"
 
         board_lines = (self.job / "board.md").read_text(encoding="utf-8").splitlines()
         self.assertEqual(len(board_lines), sum(caps.values()))
+
+    def test_claim_is_exclusive_when_mkdir_succeeds_for_both_racers(self) -> None:
+        # uutils mkdir, the default on Ubuntu 26.04, can report success to both
+        # callers that create one directory at the same time. This stand-in holds
+        # the two slots until they meet, then does the same.
+        real_mkdir = shutil.which("mkdir")
+        shim = self.job / "bin" / "mkdir"
+        shim.parent.mkdir()
+        shim.write_text(
+            f"""#!/bin/sh
+echo x >>"{self.job}/arrivals"
+i=0
+while [ "$(wc -l <"{self.job}/arrivals")" -lt 2 ] && [ "$i" -lt 100 ]; do
+    sleep 0.05
+    i=$((i + 1))
+done
+"{real_mkdir}" "$1" 2>/dev/null || [ -d "$1" ]
+""",
+            encoding="utf-8",
+        )
+        shim.chmod(0o755)
+
+        cases = {
+            "same brief": (None, None),
+            "same name in two queues": ("alpha", None),
+        }
+        for label, owners in cases.items():
+            with self.subTest(label):
+                (self.job / "arrivals").unlink(missing_ok=True)
+                job = self.make_job()
+                for owner in set(owners):
+                    self.add_task("only", owner=owner, job=job)
+                for account in ("alpha", "beta"):
+                    self.add_launcher(
+                        account,
+                        """
+echo run >>"$1/runs"
+echo done >"$1/report.md"
+echo sess >"$1/session"
+""",
+                        job=job,
+                    )
+
+                path = f"{shim.parent}{os.pathsep}{os.environ['PATH']}"
+                with mock.patch.dict(os.environ, {"PATH": path}):
+                    proc = self.run_batch("alpha:1", "beta:1", job=job)
+
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertEqual((job / "only" / "runs").read_text(encoding="utf-8"), "run\n")
+                # A brief that lost the race stays queued instead of vanishing.
+                left = len(list((job / "todo").rglob("*.md")))
+                self.assertEqual(left, len(set(owners)) - 1)
 
     def test_owner_scoped_brief_goes_only_to_that_owner(self) -> None:
         with self.subTest("other account cannot claim owner-scoped brief"):

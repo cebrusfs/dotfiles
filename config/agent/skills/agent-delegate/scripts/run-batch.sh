@@ -43,12 +43,15 @@ run() { # run <launcher> <dir> [<session>]
     "$launcher" "$@" </dev/null >"$dir/launch.log" 2>&1 && [ -s "$dir/report.md" ]
 }
 
-# mkdir is the lock: only one slot can create the task directory.
+# mkdir skips names already taken. The .claim file is the lock, because uutils
+# mkdir (Ubuntu 26.04) can succeed for two slots at once. Under noclobber the
+# shell creates the file with O_EXCL, so only one slot can.
 claim() { # claim <owner>, sets claimed_dir and claimed_queue
     local file dir
     for file in "$job/todo/$1"/*.md "$job"/todo/*.md; do
         dir=$job/$(basename "$file" .md)
         if [ ! -e "$file" ] || ! mkdir "$dir" 2>/dev/null; then continue; fi
+        (set -C && : >"$dir/.claim") 2>/dev/null || continue
         mv "$file" "$dir/brief.md"
         claimed_dir=$dir
         claimed_queue=${file%/*}
