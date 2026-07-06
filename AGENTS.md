@@ -86,7 +86,9 @@ with `mise run sync:codex` (details in
 [docs/agent-config.md](docs/agent-config.md)). See
 [docs/agent-config.md](docs/agent-config.md) for adapter layout and rationale.
 Use the `repo-agent-config` skill when changing cross-agent layout, instruction
-files, or agent symlink mappings.
+files, or agent symlink mappings. Run `mise run check:agent-layout` first; if it
+reports old links, propose the
+[machine migration](docs/agent-config.md#outdated-machine-layouts).
 Before changing the *content* of `config/agent/global.md` or any skill under
 `config/agent/skills/`, read the `agent-learn` skill
 ([config/agent/skills/agent-learn/SKILL.md](config/agent/skills/agent-learn/SKILL.md)) — it

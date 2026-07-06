@@ -69,25 +69,34 @@ before diagnosing a missing skill.
 For delegation maintenance, see the [model selection research](../config/agent/skills/agent-delegate/references/model-research.md).
 The lead chooses the worker model for the task. Research notes load on demand.
 
-### One-time migration
+### Outdated machine layouts
 
-Keep `~/.claude/skills` and `~/.agents/skills` as real directories so client
-sync, trash and imports stay out of the checkout. On older machines:
+A machine can keep older links after this checkout is updated. From the linked
+checkout, run the read-only `mise run check:agent-layout` before changing agent
+config or when a client misses a shared skill. Exit 0 means the links are
+current. Exit 2 means the check could not run. On exit 1, tell the user what
+is outdated and propose the matching steps. Change links only after they agree.
 
-1. Check each parent with `ls -ld`. Replace a legacy symlink only if it
-   resolves to this checkout's `config/agent/skills`. Unlink just the link
-   and create the directory. Preserve any client-owned data, including
-   Claude's `synced/` and `.trash/`, without overwriting existing files.
-2. Remove only old individual Claude symlinks that resolve to the matching
-   shared skills. Dotbot's clean step leaves links with valid targets alone.
-3. Run the [Dotbot create and link steps](../AGENTS.md#key-commands).
-   The [mappings](../install-conf/dotbot.conf.yaml) skip either child link
-   while its parent is still a symlink to prevent writing into the checkout.
-4. Remove any retired `~/.gemini/antigravity/skills` or
-   `~/.gemini/antigravity-cli/skills` symlink if it resolves to this checkout's
-   `config/agent/skills`; Dotbot's `clean` step removes broken dotfiles links
-   (such as retired `~/.claude/rules`), but leaves valid symlinks alone when a
-   link entry is retired while its target still exists.
+`Would …` lines come from dotbot: propose the
+[create and link steps](../AGENTS.md#key-commands). If those report
+`already exists but is a regular file or directory`, show the user that path
+and agree on where its content goes before moving it aside.
+
+For each `Retired link`:
+
+1. Check the target. If it is outside this checkout, ask before touching it.
+   Unlink just the link.
+2. If it was `~/.claude/skills` or `~/.agents/skills`, create a real directory
+   in its place so client sync, trash and imports stay out of the checkout.
+   Preserve client-owned data in the old target, including Claude's `synced/`
+   and `.trash/`, without overwriting existing files.
+3. Run the create and link steps. The
+   [mappings](../install-conf/dotbot.conf.yaml) skip a child link while its
+   parent is a symlink, so this comes after step 2.
+4. Repeat the check until it exits 0.
+
+For other repositories that follow an older layout, see
+[outdated layouts](../config/agent/skills/repo-agent-config/SKILL.md#outdated-layouts).
 
 ## Skill Resource Reads
 

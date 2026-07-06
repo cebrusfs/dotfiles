@@ -3,7 +3,8 @@ name: repo-agent-config
 description: >-
   Use when setting up, editing, migrating or reviewing project instructions,
   skills, hooks, MCP or other repository configuration for Claude Code,
-  Codex and Antigravity.
+  Codex and Antigravity, or when a repository appears to follow an outdated
+  agent layout.
 allowed-tools:
   - Read(~/.claude/skills/dotfiles/skills/repo-agent-config/**)
   - Read(~/**/config/agent/skills/repo-agent-config/**)
@@ -29,12 +30,33 @@ For a new project, start with `AGENTS.md` alone. Add other files as needed.
 | `.agents/rules/*.md` | Antigravity workspace rules need activation metadata or behavior that should not always load | Keep durable cross-agent repo rules in `AGENTS.md`; use Antigravity rules for tool-specific activation. |
 | `.claude/settings.local.json` | A developer needs local Claude permissions or experiments | Usually do not commit; prefer user-local state. |
 
+## Outdated Layouts
+
+This layout changes over time, and a repository can still follow an older
+version. Judge by the files in the scope you are working in:
+
+| Sign | Migration to propose |
+|---|---|
+| Shared rules in `CLAUDE.md`, `GEMINI.md`, `.claude/` or `.agents/` instead of `AGENTS.md` | [Move them](#migration-workflow) into `AGENTS.md`. |
+| Repo skills kept only in a client directory such as `.claude/skills` | Move the source to `.agents/skills` and add the [per-skill link](#repo-skills). |
+| A vendored shared hook or skill that is behind its source in the [dotfiles checkout](../agent-learn/SKILL.md#routing) | Update the copy from the source. Keep project-specific behavior outside it, as `agent-learn` describes. |
+| Paths, links or adapters that this skill or current client docs say to avoid | Replace them with the current path. |
+
+When the task edits project instructions, or the user asked for a migration,
+handle legacy instruction files directly through the
+[Migration Workflow](#migration-workflow). For any other sign or task, finish
+the current work, then propose the migration once: the sign you found, the
+files that would change and the clients affected. Start only after the user
+agrees. If they want to keep the older layout, offer to record that exception
+in the repository's `AGENTS.md` so later sessions don't raise it again.
+
 ## Migration Workflow
 
 When creating or updating project instructions (including via `agent-learn`),
 migrate safe legacy files in the same scope as part of the edit. Scan the
 whole repository only for a requested migration or audit. Reviews and
-audits only report findings. Skip migration during unrelated work.
+audits only report findings. During other work, [propose](#outdated-layouts)
+instead of migrating.
 
 1. Check VCS status, file types, link targets and references first. Inspect
    `AGENTS.md`, `CLAUDE.md`, `.claude/CLAUDE.md`, `GEMINI.md` and legacy

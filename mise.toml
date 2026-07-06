@@ -134,6 +134,43 @@ done
 exit "$status"
 '''
 
+# Inspects this machine rather than the repository, so `check` (and CI) leaves it
+# out. The dotbot dry run finds missing or wrong agent links but says nothing about
+# links that are no longer mapped, so the loop reports any unmapped link into a
+# config/agent tree. The two skills parents must be real directories; dotbot
+# silently skips their child links otherwise. The `(pattern)` form is required:
+# macOS sh misparses a bare `pattern)` inside `$(...)`.
+[tasks."check:agent-layout"]
+description = "Report outdated agent links on this machine without changing them"
+env = { PYTHONDONTWRITEBYTECODE = "1" }
+run = '''
+if ! plan=$(modules/dotbot/bin/dotbot -d . -c install-conf/dotbot.conf.yaml --only link --dry-run --no-color 2>&1); then
+    printf 'Layout unknown, the dotbot dry run failed:\n%s\n' "$plan" >&2
+    exit 2
+fi
+mapped=$(yq eval '.[] | select(has("link")) | .link | keys | .[]' install-conf/dotbot.conf.yaml)
+stale=$(
+    printf '%s\n' "$plan" | grep -E '/\.(agents|claude|codex|gemini)/' || true
+    find ~/.agents ~/.claude ~/.codex ~/.gemini -maxdepth 3 -name '*.claude-sandbox-quarantine-*' -prune \
+        -o -type l -print 2>/dev/null | while IFS= read -r link; do
+        name="~${link#"$HOME"}"
+        target=$(readlink -f "$link" 2>/dev/null) || target=$(readlink "$link")
+        case "$name" in
+        ("~/.agents/skills" | "~/.claude/skills") ;;
+        (*)
+            if printf '%s\n' "$mapped" | grep -Fxq "$name"; then continue; fi
+            case "$target" in (*/config/agent | */config/agent/*) ;; (*) continue ;; esac
+            ;;
+        esac
+        printf 'Retired link %s -> %s\n' "$link" "$target"
+    done
+)
+if [ -n "$stale" ]; then
+    printf '%s\n' "$stale"
+    exit 1
+fi
+'''
+
 [tasks."test:claude-desktop-config"]
 description = "Test Claude Desktop config merge and local-state preservation"
 env = { PYTHONDONTWRITEBYTECODE = "1" }
