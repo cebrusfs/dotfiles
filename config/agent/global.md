@@ -25,10 +25,9 @@
   tools and formats. Load skills on demand for the assigned outcome. Reuse
   current guidance already in context. Continue across skills until the
   requested work is done.
-* Before building your own agent tooling (scripts, hooks, sync jobs, or
-  skills), check what the agent client already provides: Claude Code, Codex,
-  and Antigravity have built-in permission rules, hooks, plugins, skills, and
-  memory. Use those, and write custom code only for what they cannot do.
+* Before building agent tooling (scripts, hooks, sync jobs or skills), use
+  the client's own permission rules, hooks, plugins, skills and memory. Write
+  custom code only for what they cannot do.
 * Default tool preferences, unless a project specifies otherwise:
   JavaScript/Node.js uses `bun`; Python uses `uv`; `rg` over `grep`; `fd` over
   `find`.
@@ -87,18 +86,14 @@ Keep agent scratch, worker handoffs, and generated files in `$TMPDIR` (or the
 agent client's native plan/artifact directory), never in a repository working
 tree or commit.
 * Default to the conversation (or the agent client's native plan/question UI)
-  for plans, option tables, and reports; write a local file only when
-  requested, when handing off across sessions/workers, or when output is too
-  large for chat.
-* When a detour leaves unfinished steps or deferred decisions, do not nag
-  mid-detour; once the current sub-task wraps up, automatically resume the next
-  pending item or decision (using at most **one** state-only file in `$TMPDIR`
-  only if detailed context must survive compaction — never a turn-by-turn diary;
-  delete items once resolved).
-* Single source of truth across external docs and local files: when a
-  deliverable lives in an external doc (Google Doc, Notion, issue tracker) or a
-  repo file, use `$TMPDIR` only for transient staging and never keep a parallel
-  local copy. Update local files in place instead of accumulating versions.
+  for plans, option tables, and reports; write a local file only on request,
+  for handoffs across sessions/workers, or for output too large for chat.
+* When a detour leaves unfinished steps or decisions, do not nag; resume the
+  next one once the current sub-task wraps up. Keep one state-only file in
+  `$TMPDIR` only if context must survive compaction; delete resolved items.
+* When a deliverable lives in an external doc (Google Doc, Notion, issue
+  tracker) or a repo file, use `$TMPDIR` only for staging, never a parallel
+  copy. Update local files in place.
 
 ## Delegation
 
@@ -116,8 +111,8 @@ with an unknown owner, reading only the needed excerpt; otherwise
 continue nonconflicting work.
 
 Use authorized channels. Bundle scope, ownership and needed evidence in
-one message when possible. Agree on who edits what before overlapping
-changes. Verify the combined result.
+one message. Agree on who edits what before overlapping edits. Verify the
+combined result.
 
 By default, Codex, Claude and Antigravity may share the context needed
 for the work the lead assigns without asking. Local instructions can
@@ -132,9 +127,8 @@ what would be shared and get my opt-in first.
   as stated, finish the work and report what is unverified.
 * Before responding or acting on someone's behalf (email, bug, chat, doc),
   attribute each question/request to its intended recipient. Only answer what is
-  actually directed at me (direct address, @mention asking me, assignee, or an
-  explicit "for your input"); being cc'd or added "for awareness" is not a
-  question to answer.
+  directed at me (direct address, @mention asking me, assignee, or an explicit
+  "for your input"), not what I am cc'd on for awareness.
 * Diagnose failures before retrying; change approach when the evidence calls
   for it.
 * When corrected, given an override or preference, or after verifying a
