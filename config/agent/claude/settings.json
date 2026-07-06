@@ -362,7 +362,6 @@
       "gh *"
     ]
   },
-  "alwaysThinkingEnabled": true,
   "modelSettings": {
     "claude-opus-5-6": {
       "autoCompactWindow": 500000
