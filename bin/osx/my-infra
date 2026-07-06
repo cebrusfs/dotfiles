@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Select the client's session-only VM permissions without editing daily settings.
+set -e
+
+client=${1:-}
+case "$client" in
+codex | agy) shift ;;
+*)
+    echo "Usage: my-infra {codex|agy} [client arguments...]" >&2
+    exit 2
+    ;;
+esac
+
+if [[ $client == codex ]]; then
+    # A named profile alone can inherit "never" from Desktop's Full access preset.
+    exec codex -c 'default_permissions="my-infra"' \
+        -c 'approval_policy="on-request"' -c 'approvals_reviewer="auto_review"' "$@"
+fi
+
+tart="${HOME:?}/.tart"
+runner="$HOME/Library/Application Support/AureusRunner/tart"
+
+# Preserve the local deny and ask rules even if --settings replaces permissions.
+settings=$(jq -ce --arg tart "$tart" --arg runner "$runner" '
+    {permissions} | .permissions.allow |= ((. // []) + [
+        "write_file(\($tart))", "write_file(\($runner))", "read_url(*)"
+    ] | unique)' "$HOME/.gemini/antigravity-cli/settings.json")
+exec agy --sandbox --settings "$settings" "$@"

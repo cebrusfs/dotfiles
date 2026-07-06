@@ -16,6 +16,27 @@ Tool-specific home directories are only adapters.
 skills under `~/.codex/skills`; Codex keeps its own state, cache, and bundled
 system skills there.
 
+## Infrastructure sessions on macOS
+
+Run `claude` directly for SSH and Tart. [Auto mode](#claude-permission-posture)
+can approve individual commands outside the sandbox. Request that review
+for `tart list` before relying on VM state. Without write access, Tart can
+fail to [open the VM lock](https://github.com/cirruslabs/tart/blob/2.43.0/Sources/tart/PIDLock.swift#L7-L15)
+and [report a running VM as stopped](https://github.com/cirruslabs/tart/blob/2.43.0/Sources/tart/VMDirectory.swift#L49-L70).
+
+For Codex and Antigravity, run [`my-infra`](../bin/osx/my-infra) with the
+client name and usual CLI arguments. Check the selected profile when resuming
+a conversation. The launcher never starts a VM or grants Full access.
+
+| Command | Extra access for this session | Limits |
+|---|---|---|
+| `my-infra codex` | Selects the [named profile](#local-vm-administration) with `on-request` and `auto_review`. | Sync the template first. Check approval settings separately when switching in Desktop. |
+| `my-infra agy` | Adds Tart writes and [all-domain URL reads](https://antigravity.google/docs/permissions/) to the CLI's existing permissions for [one session](https://antigravity.google/docs/settings/?tab=cli). | URL reads also affect the outbound allowlist. No individual VM socket grant. Set up the [CLI baseline](#antigravity-permissions) first. |
+
+The Antigravity CLI override preserves credential denies and leaves SSH
+agent access unchanged. A network grant alone cannot make SSH aliases,
+agent sockets or macOS services available.
+
 ## Local skills
 
 Add `config/agent/skills/<name>/SKILL.md` with a name and description.
