@@ -13,7 +13,10 @@
       "Read(~/.claude/.credentials.json)",
       "Read(~/.cargo/credentials.toml)",
       "Read(~/.netrc)",
-      "Read(~/.npmrc)"
+      "Read(~/.npmrc)",
+      "Read(~/.gemini/oauth_creds.json)",
+      "Read(~/.docker/config.json)",
+      "Read(~/Library/Preferences/.wrangler/**)"
     ],
     "ask": [
       "Bash(jj op integrate*)",
@@ -316,6 +319,18 @@
         },
         {
           "path": "~/.npmrc",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.gemini/oauth_creds.json",
+          "mode": "deny"
+        },
+        {
+          "path": "~/.docker/config.json",
+          "mode": "deny"
+        },
+        {
+          "path": "~/Library/Preferences/.wrangler",
           "mode": "deny"
         }
       ],
