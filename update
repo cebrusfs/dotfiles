@@ -15,9 +15,20 @@ set -e
 BASEDIR="$(dirname "${BASH_SOURCE[0]}")"
 source "${BASEDIR}/install-conf/utils.sh"
 
+function is_jj_checkout() {
+    [[ -d .jj ]] && check_command jj
+}
+
 # Pull the latest commits from the dotfiles repository
 function update_self() {
     log "Pull/update dotfiles"
+
+    # jj keeps the Git HEAD detached, where `git pull` has no branch to update.
+    # `jj pull` is the alias from config/jj/config.toml.
+    if is_jj_checkout; then
+        jj pull
+        return
+    fi
 
     # git parameters might not be supported by older Git versions
     # autostash is Git 2.6.0 or later.
