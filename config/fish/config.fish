@@ -228,11 +228,6 @@ if status is-interactive
         end
     end
 
-    # OrbStack
-    if test -f ~/.orbstack/shell/init.fish
-        source ~/.orbstack/shell/init.fish 2>/dev/null
-    end
-
     # Jujutsu (jj) Completion
     if type -q jj
         jj util completion fish | source

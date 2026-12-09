@@ -30,7 +30,7 @@ Current repo state:
 | `config/zsh/zshenv` env vars | `config/fish/config.fish` | Ported: `COPYFILE_DISABLE`, `HOMEBREW_CASK_OPTS`, and `config.local.fish`. |
 | `config/zsh/zprofile` login env | `config/fish/config.fish` | Ported: `BROWSER`, `LANG`, `LESS`, `LESSCHARSET`, `LESSOPEN`, `LSCOLORS`, `LS_COLORS`, and PATH prefixes. |
 | zsh `path=(... $path)` | `fish_add_path --path --move` | Ported with immediate PATH ordering and missing-directory filtering. |
-| `config/zsh/zshrc` tool setup | `config/fish/config.fish` | Ported: `mise`, `EDITOR`, `VISUAL`, `PAGER`, `fd`/`fdfind`, `fzf`, `rg`, `nvim`, `tmx2`, `OrbStack`, and `jj` completion. |
+| `config/zsh/zshrc` tool setup | `config/fish/config.fish` | Ported: `mise`, `EDITOR`, `VISUAL`, `PAGER`, `fd`/`fdfind`, `fzf`, `rg`, `nvim`, `tmx2`, and `jj` completion. |
 | `config/zsh/zshrc` aliases/functions | `config/fish/config.fish`, `functions/` | Ported: `rm`, `cp`, `objdump`, `fixrdp`, `gws`, `rgg`, and `ssh`. |
 | zsh tmux `SSH_AUTH_SOCK` refresh | `__fish_dotfiles_ssh_auth_sock_refresh` | Ported with a fish prompt event hook. |
 | `config/zsh/zlogin` | `config/fish/config.fish` | Ported for `fortune` on interactive login shells. `zcompdump` compile is zsh-only. |
