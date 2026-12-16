@@ -49,7 +49,20 @@ bl = ["blame"]
 # stacked work stays intact; `--skip-emptied` drops commits already merged upstream.
 pull = ["util", "exec", "--", "bash", "-c", """
 set -e
-jj git fetch --all-remotes
+(
+  # Codex filters SSH_AUTH_SOCK. Use gh for GitHub only during this fetch.
+  if [[ -n "${CODEX_THREAD_ID:-}" ]]; then
+    export GIT_TERMINAL_PROMPT=0
+    export GIT_CONFIG_COUNT=3
+    export GIT_CONFIG_KEY_0='url.https://github.com/.insteadOf'
+    export GIT_CONFIG_VALUE_0='git@github.com:'
+    export GIT_CONFIG_KEY_1='credential.https://github.com.helper'
+    export GIT_CONFIG_VALUE_1=''
+    export GIT_CONFIG_KEY_2='credential.https://github.com.helper'
+    export GIT_CONFIG_VALUE_2='!gh auth git-credential'
+  fi
+  jj git fetch --all-remotes
+)
 jj rebase --skip-emptied --onto 'trunk()' --source 'roots(trunk()..mutable())'
 """]
 
