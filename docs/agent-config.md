@@ -8,7 +8,7 @@ Tool-specific home directories are only adapters.
 | `config/agent/global.md` | Shared durable guidance for personal and corp-safe use |
 | `config/agent/claude/` | Claude-only settings and hook wiring |
 | `config/agent/codex/` | Codex-only hooks, rules, and stable config template |
-| `config/agent/antigravity/` | Antigravity CLI stable config template and sync script |
+| `config/agent/antigravity/` | Antigravity and Jetski plugin wiring for shared hooks |
 | `config/agent/hooks/` | Shared hook implementations used by Claude and Codex adapters |
 | `config/agent/skills/` | Shared Agent Skills source |
 
@@ -120,7 +120,7 @@ implicit.
 |---|---|---|
 | Claude Code | Loads global `~/.claude/CLAUDE.md`. See [project discovery](../config/agent/skills/repo-agent-config/SKILL.md#instruction-discovery). | The [user settings](../config/agent/claude/settings.json) enable [both instruction filenames](https://code.claude.com/docs/en/memory#choose-which-instruction-files-load) so local or ancestor Claude files cannot mask shared rules. Distinct files in older projects may both contribute instructions. |
 | Codex | Reads `AGENTS.md` for global and repo-local instructions, and discovers shared skills through the cross-agent skills path. | Use Codex's native instruction filename while keeping shared skills out of Codex-owned state, cache, and bundled system skill directories. |
-| Antigravity CLI / Jetski | Reads `~/.gemini/GEMINI.md`, repo-local `AGENTS.md`, shared `~/.gemini/config/skills` and plugins, plus CLI-specific `settings.json`. | Share `~/.gemini/config/skills` so workspace `.agents/skills` keeps precedence over global skills (unlike `~/.gemini/antigravity-cli/skills`), and merge stable settings into CLI-owned runtime config. |
+| Antigravity CLI / Jetski | Reads `~/.gemini/GEMINI.md`, repo-local `AGENTS.md`, shared `~/.gemini/config/skills` and plugins, plus client-owned `settings.json`. | Share `~/.gemini/config/skills` so workspace `.agents/skills` keeps precedence over global skills (unlike `~/.gemini/antigravity-cli/skills`), leave `settings.json` client-owned, and enforce jj guardrails via the `dotfiles-agent` plugin. |
 | Antigravity App / IDE | Reads `~/.gemini/GEMINI.md`, repo-local `AGENTS.md`, and shared `~/.gemini/config/skills` and plugins (IDE also keeps legacy `~/.gemini/antigravity/skills` fallback). | Share the same `~/.gemini/config/` root across App, IDE, CLI, and Jetski while retaining the legacy IDE skill link for older installs. |
 
 ## Agent Hooks
@@ -141,14 +141,17 @@ writing. Reapply the dotbot link to restore a detached settings file; dotbot
 backs it up before restoring the managed symlink.
 
 `config/agent/hooks/validate-commit-message.py` is the shared commit-message style
-validator. `config/agent/hooks/jj-guard.py` is the shared guard for jj
-safety-bypass flags (`--ignore-immutable`) that prefix-based deny patterns and
-execpolicy rules cannot match; both are wired as PreToolUse hooks for Claude
-(`config/agent/claude/settings.json`), Codex (`config/agent/codex/hooks.json`),
-and Antigravity/Jetski (the plugin below). Both accept native Claude/Codex hook
-JSON on stdin; only `validate-commit-message.py` additionally supports
-`AGENT_COMMIT_COMMAND` for project wrapper scripts that already extracted a
-shell command from hook JSON.
+validator. `config/agent/hooks/jj-guard.py` is the shared guard for jj safety
+boundaries: it blocks `--ignore-immutable`, `jj git push`, `jj op abandon`, and
+`jj util gc` across all three hosts (including global flags such as `jj -R` and
+nested `sh -c` wrappers that prefix rules miss), and with `--report-ask` in
+Antigravity/Jetski also returns `force_ask` for `jj op integrate`,
+`jj op restore`, `jj op revert`, and `jj git remote`. Both are wired as
+PreToolUse hooks for Claude (`config/agent/claude/settings.json`), Codex
+(`config/agent/codex/hooks.json`), and Antigravity/Jetski (the plugin below).
+Both accept native Claude/Codex hook JSON on stdin; only
+`validate-commit-message.py` additionally supports `AGENT_COMMIT_COMMAND` for
+project wrapper scripts that already extracted a shell command from hook JSON.
 
 When a project should use the same policy, vendor a project-local copy and
 register that Python script directly in each runtime adapter. Use a wrapper only
@@ -263,51 +266,33 @@ without `"$defaults"`. Check the merged result with `claude auto-mode config`
 and wording with `claude auto-mode critique`. See
 [auto mode configuration](https://code.claude.com/docs/en/auto-mode-config).
 
-## Antigravity CLI Permissions
+## Antigravity Permissions
 
-Antigravity CLI stores user settings at
-`~/.gemini/antigravity-cli/settings.json`.
-`config/agent/antigravity/settings.json` is a stable template, **not** a symlink
-target. It owns the stable `enableTelemetry`, `colorScheme`, and `model`
-preferences. Runtime state such as `trustedWorkspaces`, plus unknown top-level
-or nested keys added by the CLI, stays local.
+Antigravity CLI (`~/.gemini/antigravity-cli/settings.json`), Jetski CLI
+(`~/.gemini/jetski/cli/settings.json`), and Antigravity App
+(`~/.gemini/config/config.json`) stay client-owned — no dotfiles symlink or
+config sync script manages them. Antigravity CLI writes runtime and personal
+state (`trustedWorkspaces`, `model`, `gcp`, `/config` UI preferences, and
+`/permissions` allows) directly into `settings.json` (and writes through
+symlinks since CLI v1.5.32), while telemetry (`Enable Telemetry` in `/config`)
+is account-scoped rather than a file key (verified 2026-12-19 against
+`https://antigravity.google/schemas/v1/settings.json`).
 
-Jetski is the internal build of Antigravity: it shares the agent harness,
-settings schema, and `~/.gemini/config/` customization root, but keeps its own
-settings at `~/.gemini/jetski/cli/settings.json` with its own model and UI
-preferences. The sync therefore writes only the template's `permissions` key
-there, and skips machines where that file does not exist.
+Instead of syncing `permissions.deny`/`ask` arrays into CLI-only settings files
+(which Antigravity App ignores and which overwrote local `/permissions` edits),
+the shared jj reversibility tiers run across Antigravity CLI, App, IDE, and
+Jetski via the `dotfiles-agent` plugin's `PreToolUse` hook
+(`jj-guard.py --report-ask`):
 
-Like the [Codex Config Template](#codex-config-template), the sync script is not
-directly executable and defaults to a dry-run diff. Apply it with
-`mise run sync:antigravity` (which runs
-`config/agent/antigravity/sync-config.py` through `uv`); template keys overlay
-recursively while every unmanaged local key is preserved.
+- `deny`: `--ignore-immutable`, `jj git push`, `jj op abandon`, `jj util gc`.
+- `force_ask`: `jj op integrate`, `jj op restore`, `jj op revert`,
+  `jj git remote`.
 
-`./install` and `./update` run this next to the Codex config sync. JSON output is
-deterministic, so a second apply makes no change. On first apply, the script
-replaces any legacy dotbot symlink with a regular CLI-owned settings file.
-
-The template+sync design exists only because the CLI writes runtime trust
-state (`trustedWorkspaces`) into the same `settings.json`. If a future CLI
-version moves trust state out of that file, delete `sync-config.py` and switch
-the adapter back to a plain dotbot symlink.
-
-Hard command-blocking uses `permissions.deny` and `permissions.ask` in each
-settings file itself; the template mirrors Claude's jj deny and ask lists.
-Grant targets are literal token prefixes: `command(jj git push)` covers
-`jj git push --all`, and a trailing `*` only matches a literal `*` argument
-(Jetski source `coversCommand` tests, checked 2026-10-15). The schema was
-captured by adding one rule through the interactive `/permissions` panel and
-diffing the file. Invalid entries are dropped with an
-`ignoring invalid ... grant string` log warning, so after changing rules check
-the startup line, such as
-`CLI settings initialized: permissions=&{Allow:[] Deny:[command(jj git push) ...] Ask:[...]}`,
-instead of assuming they loaded.
-
-Caveat: the sync replaces the whole `deny` and `ask` arrays with the
-template's. A rule added via `/permissions` survives only until the next sync
-— promote it into the template if it should persist.
+Tradeoff: user/workspace `PreToolUse` hooks in `hooks.json` fail open on
+execution errors (missing `python3`, timeout, crash) since CLI v1.5.25 and stop
+running if the `dotfiles-agent` plugin is disabled, whereas native
+`permissions.deny` rules in `settings.json` / `config.json` are enforced
+in-process. Keep any machine-specific native rules in `/permissions`.
 
 ## Codex Config Template
 

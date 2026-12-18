@@ -12,8 +12,8 @@ This adapter translates the payload (including `cwd`, `continuationActive`,
 from the workspace, and translates its verdict, so the shared hooks keep a
 single format.
 
-Run antigravity-hook.py <pre-tool-use|stop> <hook> with a script path
-relative to this directory. Adapter errors fail open, matching the Claude
+Run antigravity-hook.py <pre-tool-use|stop> <hook> [hook-args...] with a script
+path relative to this directory. Adapter errors fail open, matching the Claude
 and Codex adapters, which skip the hooks when python3 is missing.
 """
 
@@ -31,13 +31,14 @@ HOOKS_DIR = Path(__file__).resolve().parent
 HOOK_TIMEOUT_SECONDS = 25
 
 
-def hook_command(hook: str) -> list[str]:
+def hook_command(hook: str, hook_args: list[str] | None = None) -> list[str]:
     path = Path(hook)
     if not path.is_absolute():
         path = HOOKS_DIR / path
+    extra = list(hook_args or [])
     if path.suffix == ".py":
-        return [sys.executable, str(path)]
-    return [str(path)]
+        return [sys.executable, str(path), *extra]
+    return [str(path), *extra]
 
 
 def is_subagent(data: dict[str, Any]) -> bool:
@@ -57,11 +58,12 @@ def run_hook(
     payload: dict[str, Any],
     cwd: str,
     *,
+    hook_args: list[str] | None = None,
     extra_env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     env = {**os.environ, **extra_env} if extra_env else None
     return subprocess.run(
-        hook_command(hook),
+        hook_command(hook, hook_args),
         input=json.dumps(payload),
         capture_output=True,
         text=True,
@@ -88,7 +90,9 @@ def parse_object(text: str) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def pre_tool_use(data: dict[str, Any], hook: str) -> dict[str, Any] | None:
+def pre_tool_use(
+    data: dict[str, Any], hook: str, hook_args: list[str] | None = None
+) -> dict[str, Any] | None:
     call = data.get("toolCall") or {}
     if call.get("name") != "run_command":
         return None
@@ -108,16 +112,28 @@ def pre_tool_use(data: dict[str, Any], hook: str) -> dict[str, Any] | None:
             "cwd": cwd,
         },
         cwd,
+        hook_args=hook_args,
         extra_env=extra_env,
     )
     # Shared PreToolUse hooks block with exit code 2 and explain on stderr.
     if result.returncode == 2:
         reason = result.stderr.strip() or f"Blocked by {Path(hook).name}."
         return {"decision": "deny", "reason": reason}
+    if result.returncode == 0 and result.stdout.strip():
+        verdict = parse_object(result.stdout)
+        decision = verdict.get("decision")
+        if decision in ("deny", "ask", "force_ask"):
+            reason = verdict.get("reason")
+            out: dict[str, Any] = {"decision": decision}
+            if isinstance(reason, str) and reason:
+                out["reason"] = reason
+            return out
     return None
 
 
-def stop(data: dict[str, Any], hook: str) -> dict[str, Any] | None:
+def stop(
+    data: dict[str, Any], hook: str, hook_args: list[str] | None = None
+) -> dict[str, Any] | None:
     # Only nudge after a normal idle turn end, never after cancel, error, or limit.
     if data.get("terminationReason") not in (None, "", "NO_TOOL_CALL"):
         return None
@@ -136,6 +152,7 @@ def stop(data: dict[str, Any], hook: str) -> dict[str, Any] | None:
         hook,
         {"hook_event_name": "Stop", "stop_hook_active": stop_hook_active, "cwd": cwd},
         cwd,
+        hook_args=hook_args,
         extra_env=extra_env,
     )
     verdict = parse_object(result.stdout)
@@ -145,7 +162,9 @@ def stop(data: dict[str, Any], hook: str) -> dict[str, Any] | None:
     return None
 
 
-HANDLERS: dict[str, Callable[[dict[str, Any], str], dict[str, Any] | None]] = {
+HANDLERS: dict[
+    str, Callable[[dict[str, Any], str, list[str] | None], dict[str, Any] | None]
+] = {
     "pre-tool-use": pre_tool_use,
     "stop": stop,
 }
@@ -153,12 +172,19 @@ HANDLERS: dict[str, Callable[[dict[str, Any], str], dict[str, Any] | None]] = {
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) != 2 or argv[0] not in HANDLERS:
-        print(f"usage: antigravity-hook.py {{{'|'.join(HANDLERS)}}} <hook>", file=sys.stderr)
+    if len(argv) < 2 or argv[0] not in HANDLERS:
+        print(
+            f"usage: antigravity-hook.py {{{'|'.join(HANDLERS)}}} <hook> [hook-args...]",
+            file=sys.stderr,
+        )
         return 0
     try:
         data = json.load(sys.stdin)
-        verdict = HANDLERS[argv[0]](data, argv[1]) if isinstance(data, dict) else None
+        verdict = (
+            HANDLERS[argv[0]](data, argv[1], argv[2:])
+            if isinstance(data, dict)
+            else None
+        )
     except Exception as error:  # noqa: BLE001 - a broken adapter must not block every tool call.
         print(f"antigravity-hook: {type(error).__name__}: {error}", file=sys.stderr)
         return 0

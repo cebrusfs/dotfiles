@@ -139,9 +139,8 @@ description = "Test Codex config migration and local-state preservation"
 env = { PYTHONDONTWRITEBYTECODE = "1" }
 run = "uv run --no-project --managed-python --python cpython python -m unittest discover -s config/agent/codex -p 'test_*.py'"
 
-# Manual entry points for the agent config syncs (install/update run the same
-# scripts). Each script prints the diff it applies; run the script without
-# --apply for a dry run.
+# Manual entry points for the Codex config sync (install/update run the same
+# script). Run without --apply for a dry run.
 [tasks."sync:codex"]
 description = "Sync stable Codex defaults into ~/.codex/config.toml"
 run = "uv run --no-project --managed-python --python cpython python config/agent/codex/sync-config.py --apply"
@@ -153,10 +152,6 @@ run = "uv run --no-project --managed-python --python cpython python config/agent
 [tasks."sync:codex:check"]
 description = "Check managed Codex defaults for drift without writing"
 run = "uv run --no-project --managed-python --python cpython python config/agent/codex/sync-config.py --check"
-
-[tasks."sync:antigravity"]
-description = "Sync stable Antigravity settings into the Antigravity CLI and Jetski settings files"
-run = "uv run --no-project --managed-python --python cpython python config/agent/antigravity/sync-config.py --apply"
 
 [tasks."lint"]
 description = "Run all linters"

@@ -66,9 +66,38 @@ class PreToolUse(AdapterTestCase):
         self.assertEqual(verdict["decision"], "deny")
         self.assertIn("--ignore-immutable", verdict["reason"])
 
+    def test_real_jj_guard_enforces_deny_and_force_ask_tiers(self) -> None:
+        for command in ("jj git push --all", "jj op abandon old", "jj util gc"):
+            with self.subTest(deny=command):
+                verdict = adapter.pre_tool_use(
+                    tool_call(command, str(self.workspace)),
+                    "jj-guard.py",
+                    ["--report-ask"],
+                )
+                self.assertEqual(verdict["decision"], "deny")
+
+        for command in (
+            "jj op restore abc",
+            "jj op revert abc",
+            "jj op integrate abc",
+            "jj git remote add origin url",
+        ):
+            with self.subTest(ask=command):
+                verdict = adapter.pre_tool_use(
+                    tool_call(command, str(self.workspace)),
+                    "jj-guard.py",
+                    ["--report-ask"],
+                )
+                self.assertEqual(verdict["decision"], "force_ask")
+                self.assertTrue(verdict["reason"])
+
     def test_real_jj_guard_allows_routine_command(self) -> None:
         self.assertIsNone(
-            adapter.pre_tool_use(tool_call("jj st", str(self.workspace)), "jj-guard.py")
+            adapter.pre_tool_use(
+                tool_call("jj st", str(self.workspace)),
+                "jj-guard.py",
+                ["--report-ask"],
+            )
         )
 
     def test_translates_payload_and_runs_in_workspace(self) -> None:
