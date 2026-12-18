@@ -1,0 +1,7 @@
+interface:
+  display_name: "agent-learn"
+  short_description: "Persist a reusable lesson into its owning guidance"
+  default_prompt: >-
+    Use the agent-learn skill to capture the correction or fix from this
+    session, route it to the guidance that owns it, apply it within the
+    approved authority, verify, and commit.

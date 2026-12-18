@@ -1,16 +1,16 @@
 ---
-name: learn
+name: agent-learn
 description: >-
   Use for reusable user corrections, preferences, explicit requests to
   remember a rule, non-obvious fixes worth preserving, or audits of shared
   agent guidance and skills. Skip one-off tasks, transient failures, and
   private details.
 allowed-tools:
-  - Read(~/.claude/skills/dotfiles/skills/learn/**)
-  - Read(~/**/config/agent/skills/learn/**)
+  - Read(~/.claude/skills/dotfiles/skills/agent-learn/**)
+  - Read(~/**/config/agent/skills/agent-learn/**)
 ---
 
-# learn
+# agent-learn
 
 ## Rules
 
@@ -62,7 +62,7 @@ test -L "$skills" && src=$(cd -P "$skills/../../.." && pwd -P) &&
 |---|---|
 | A preference or constraint for every repository and host | `config/agent/global.md`, under the `##` heading it refines |
 | A tool's mechanics or recipes (jj, delegation, GitHub issues, repository agent config) | that skill under `config/agent/skills/` |
-| How lessons are captured, routed, or applied | `config/agent/skills/learn/SKILL.md` |
+| How lessons are captured, routed, or applied | `config/agent/skills/agent-learn/SKILL.md` |
 | Adapter wiring, permission posture, hooks | `docs/agent-config.md` and `config/agent/<host>/`. A rule stated in prose and enforced by a hook changes in both; adding or relaxing enforcement is policy |
 | One repository only | Before creating or updating project instructions, follow [repo-agent-config migration](../repo-agent-config/SKILL.md#migration-workflow) in the affected scope. Put workflows in [repo skills](../repo-agent-config/SKILL.md#repo-skills). If agent config is unwelcome, use a host-local uncommitted file and report it. |
 | Private, corp, or personal context | A private local file outside the shared repository |
@@ -91,9 +91,9 @@ updates. Answer explicit requests to remember or audit directly.
 
 | Host | Invoke | Native mechanics |
 |---|---|---|
-| Claude Code | `/dotfiles:learn [lesson]` | the `skill-creator` skill scaffolds a skill (account-synced as `anthropic-skills:skill-creator`, or the marketplace plugin when enabled); `/doctor prompt-audit [path]` (v2.1.283+) finds stale or contradictory instructions; auto memory `feedback` notes under `~/.claude/projects/<project>/memory/` are candidates |
-| Codex | Select `dotfiles:learn` from the skills menu | `$skill-creator` scaffolds a skill; local memories (`/memories`) are candidates |
-| Antigravity | `learn` skill, or the host's proposal flow | Use the host's proposal UI when it offers one |
+| Claude Code | `/dotfiles:agent-learn [lesson]` | the `skill-creator` skill scaffolds a skill (account-synced as `anthropic-skills:skill-creator`, or the marketplace plugin when enabled); `/doctor prompt-audit [path]` (v2.1.283+) finds stale or contradictory instructions; auto memory `feedback` notes under `~/.claude/projects/<project>/memory/` are candidates |
+| Codex | Select `dotfiles:agent-learn` from the skills menu | `$skill-creator` scaffolds a skill; local memories (`/memories`) are candidates |
+| Antigravity | `/agent-learn` skill, or the host's built-in `/learn` proposal flow | Use the host's proposal UI when it offers one |
 
 Audit on request or after a misfire: run the host's audit first, read its
 captured candidates, then check what hosts do not: a fact with two owners,

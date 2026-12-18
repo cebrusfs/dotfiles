@@ -116,4 +116,4 @@ trusting totals. Follow up on exceptions without rerunning accepted items.
 
 The lead verifies the integrated result against the goal, reuses applicable
 evidence and reports missing checks or reviews. Only the lead applies
-durable lessons through `learn`.
+durable lessons through `agent-learn`.

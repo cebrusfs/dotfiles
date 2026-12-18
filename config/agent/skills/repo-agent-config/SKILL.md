@@ -31,7 +31,7 @@ For a new project, start with `AGENTS.md` alone. Add other files as needed.
 
 ## Migration Workflow
 
-When creating or updating project instructions (including via `learn`),
+When creating or updating project instructions (including via `agent-learn`),
 migrate safe legacy files in the same scope as part of the edit. Scan the
 whole repository only for a requested migration or audit. Reviews and
 audits only report findings. Skip migration during unrelated work.
