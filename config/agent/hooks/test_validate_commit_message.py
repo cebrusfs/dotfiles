@@ -187,6 +187,10 @@ class MessageValidationTests(unittest.TestCase):
                 "remove AI attribution trailers",
             ),
             (
+                "jj commit -m 'agent: valid title\n\nGenerated with Antigravity'",
+                "remove AI attribution trailers",
+            ),
+            (
                 "jj commit -m 'agent: valid title\n\nCo-Authored-By: Bot <bot@example.com>'",
                 "remove Co-Authored-By trailers",
             ),

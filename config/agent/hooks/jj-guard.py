@@ -142,6 +142,7 @@ def main() -> int:
         ("input", "command"),
         ("arguments", "command"),
         ("tool_call", "input", "command"),
+        ("toolCall", "args", "CommandLine"),
         ("toolCall", "arguments", "CommandLine"),
         ("arguments", "CommandLine"),
     )

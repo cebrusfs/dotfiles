@@ -183,7 +183,7 @@ def validate_message(
 
     if re.search(r"(?im)^Co-Authored-By:", normalized):
         errors.append(f"{kind}: remove Co-Authored-By trailers")
-    if re.search(r"(?i)Generated with (Claude|Codex|Jetski)", normalized):
+    if re.search(r"(?i)Generated with (Claude|Codex|Jetski|Antigravity)", normalized):
         errors.append(f"{kind}: remove AI attribution trailers")
 
     body = normalized.partition("\n")[2]
@@ -314,6 +314,7 @@ def main() -> int:
         ("input", "command"),
         ("arguments", "command"),
         ("tool_call", "input", "command"),
+        ("toolCall", "args", "CommandLine"),
         ("toolCall", "arguments", "CommandLine"),
         ("arguments", "CommandLine"),
     )

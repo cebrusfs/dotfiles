@@ -1,5 +1,7 @@
 {
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "dotfiles-agent",
   "displayName": "Dotfiles agent hooks",
+  "version": "1.0.0",
   "description": "Runs the shared jj safety guard, commit message check and commit reminder in Antigravity and Jetski."
 }

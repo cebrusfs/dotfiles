@@ -87,11 +87,20 @@ class PreToolUse(AdapterTestCase):
     def test_prefers_the_tool_call_cwd(self) -> None:
         other = self.tmp / "other"
         other.mkdir()
+        top_cwd = self.tmp / "top"
+        top_cwd.mkdir()
         hook = self.fake_hook("print(os.getcwd(), file=sys.stderr); sys.exit(2)")
-        verdict = adapter.pre_tool_use(
-            tool_call("ls", str(self.workspace), Cwd=str(other)), hook
-        )
+        payload = {**tool_call("ls", str(self.workspace), Cwd=str(other)), "cwd": str(top_cwd)}
+        verdict = adapter.pre_tool_use(payload, hook)
         self.assertEqual(verdict["reason"], str(other.resolve()))
+
+    def test_uses_common_cwd_before_workspace_paths(self) -> None:
+        top_cwd = self.tmp / "top"
+        top_cwd.mkdir()
+        hook = self.fake_hook("print(os.getcwd(), file=sys.stderr); sys.exit(2)")
+        payload = {**tool_call("ls", str(self.workspace)), "cwd": str(top_cwd)}
+        verdict = adapter.pre_tool_use(payload, hook)
+        self.assertEqual(verdict["reason"], str(top_cwd.resolve()))
 
     def test_accepts_arguments_key(self) -> None:
         hook = self.fake_hook("sys.exit(2)")
@@ -134,14 +143,65 @@ class Stop(AdapterTestCase):
             verdict, {"decision": "continue", "reason": f"commit {self.workspace.resolve()}"}
         )
 
+    def test_forwards_continuation_active_to_stop_hook_active(self) -> None:
+        hook = self.fake_hook(
+            """
+            if data["stop_hook_active"]:
+                sys.exit(0)
+            print(json.dumps({"decision": "block", "reason": "nudge"}))
+            """
+        )
+        for field in ("continuationActive", "continuation_active"):
+            with self.subTest(field=field):
+                self.assertIsNone(adapter.stop(self.stop_payload(**{field: True}), hook))
+        self.assertEqual(
+            adapter.stop(self.stop_payload(continuationActive=False), hook),
+            {"decision": "continue", "reason": "nudge"},
+        )
+
+    def test_uses_common_cwd_for_stop_hooks(self) -> None:
+        top_cwd = self.tmp / "top"
+        top_cwd.mkdir()
+        hook = self.fake_hook(
+            """
+            print(json.dumps({"decision": "block", "reason": os.getcwd()}))
+            """
+        )
+        verdict = adapter.stop({"cwd": str(top_cwd), "workspacePaths": []}, hook)
+        self.assertEqual(verdict, {"decision": "continue", "reason": str(top_cwd.resolve())})
+
+    def test_marks_subagent_invocations_as_workers(self) -> None:
+        hook = self.fake_hook(
+            """
+            worker = os.environ.get("AGENT_DELEGATE_WORKER", "")
+            print(json.dumps({"decision": "block", "reason": f"worker={worker}"}))
+            """
+        )
+        subagent = self.stop_payload(
+            conversationId="sub-1", rootConversationId="root-1"
+        )
+        self.assertEqual(
+            adapter.stop(subagent, hook),
+            {"decision": "continue", "reason": "worker=1"},
+        )
+        top_level = self.stop_payload(
+            conversationId="root-1", rootConversationId="root-1"
+        )
+        self.assertEqual(
+            adapter.stop(top_level, hook),
+            {"decision": "continue", "reason": "worker="},
+        )
+
     def test_silent_hook_lets_the_turn_end(self) -> None:
         self.assertIsNone(adapter.stop(self.stop_payload(), self.fake_hook("pass")))
 
-    def test_skips_abnormal_termination_and_missing_workspace(self) -> None:
+    def test_skips_abnormal_termination_non_idle_and_missing_workspace(self) -> None:
         marker = self.tmp / "ran"
         hook = self.fake_hook(f"open({str(marker)!r}, 'w').close()")
         cancelled = self.stop_payload(terminationReason="USER_CANCELED")
+        busy = self.stop_payload(terminationReason="NO_TOOL_CALL", fullyIdle=False)
         self.assertIsNone(adapter.stop(cancelled, hook))
+        self.assertIsNone(adapter.stop(busy, hook))
         self.assertIsNone(adapter.stop({"workspacePaths": []}, hook))
         self.assertFalse(marker.exists())
 

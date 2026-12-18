@@ -177,16 +177,21 @@ alongside the personal `~/.gemini/config/hooks.json`, so nothing is synced or
 merged into that file. These clients differ from Claude and Codex in payload
 shape (camelCase, `toolCall.args.CommandLine`), working directory (the plugin
 directory rather than the workspace), and verdict format (a JSON object on
-stdout; empty output means no opinion, and a non-zero exit fails a PreToolUse
-hook closed). `config/agent/hooks/antigravity-hook.py` translates both ways
-and runs each shared hook from the first workspace path, so the shared hooks
-keep one format; its own errors fail open like the other adapters. Plugin
-commands use paths relative to the plugin directory, which resolve through the
-symlink to this checkout. A session loads hooks at startup: its
-`loaded N named hooks from M hooks.json file(s)` log line counts the plugin's
-hooks and file. Verified 2026-10-15 in a fresh headless Jetski session, which
-returned the validator's message instead of running
-`jj describe -m "docs: add readme."`.
+stdout; empty output means no opinion, and user/workspace `PreToolUse` hooks
+fail open on non-zero exit since CLI v1.5.25, so blocking requires exit `0`
+with `{"decision": "deny", "reason": "..."}`).
+`config/agent/hooks/antigravity-hook.py` translates both ways, resolves the
+working directory from `toolCall.args.Cwd`, `cwd`, or the first
+`workspacePaths` entry, forwards `continuationActive` as `stop_hook_active`,
+skips Stop nudges while `fullyIdle` is `false`, and marks subagents
+(`rootConversationId != conversationId`) with `AGENT_DELEGATE_WORKER=1` so
+subagent completions do not fire or consume the lead's commit nudge; its own
+errors fail open like the other adapters. Plugin commands use paths relative to
+the plugin directory, which resolve through the symlink to this checkout.
+Validate the plugin locally with
+`agy plugin validate --strict config/agent/antigravity/plugin` and inspect
+active hooks without a model call via `agy -p '/hooks' --output-format json`.
+Verified 2026-12-19 with Antigravity CLI 1.6.0.
 
 ## Claude Permission Posture
 

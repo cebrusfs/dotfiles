@@ -5,9 +5,11 @@ Antigravity hooks differ from Claude Code and Codex hooks where it matters here:
 the payload is camelCase with the shell command under
 `toolCall.args.CommandLine`; the command runs in the directory that holds the
 plugin's hooks.json instead of the workspace; and the verdict is a JSON object
-on stdout, where empty output means no opinion and a non-zero exit fails a
-PreToolUse hook closed. This adapter translates the payload, runs the shared
-hook from the workspace, and translates its verdict, so the shared hooks keep a
+on stdout, where empty output means no opinion and user/workspace hooks fail
+open on non-zero exit (so blocking requires exit 0 with `{"decision": "deny"}`).
+This adapter translates the payload (including `cwd`, `continuationActive`,
+`fullyIdle`, and subagent `rootConversationId` detection), runs the shared hook
+from the workspace, and translates its verdict, so the shared hooks keep a
 single format.
 
 Run antigravity-hook.py <pre-tool-use|stop> <hook> with a script path
@@ -38,20 +40,41 @@ def hook_command(hook: str) -> list[str]:
     return [str(path)]
 
 
-def run_hook(hook: str, payload: dict[str, Any], cwd: str) -> subprocess.CompletedProcess[str]:
+def is_subagent(data: dict[str, Any]) -> bool:
+    conv_id = data.get("conversationId")
+    root_id = data.get("rootConversationId")
+    return (
+        isinstance(conv_id, str)
+        and isinstance(root_id, str)
+        and bool(conv_id)
+        and bool(root_id)
+        and conv_id != root_id
+    )
+
+
+def run_hook(
+    hook: str,
+    payload: dict[str, Any],
+    cwd: str,
+    *,
+    extra_env: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[str]:
+    env = {**os.environ, **extra_env} if extra_env else None
     return subprocess.run(
         hook_command(hook),
         input=json.dumps(payload),
         capture_output=True,
         text=True,
         cwd=cwd,
+        env=env,
         timeout=HOOK_TIMEOUT_SECONDS,
         check=False,
     )
 
 
-def first_workspace(data: dict[str, Any]) -> str | None:
-    for path in data.get("workspacePaths") or []:
+def resolve_cwd(data: dict[str, Any], *preferred: Any) -> str | None:
+    workspaces = data.get("workspacePaths") or []
+    for path in (*preferred, data.get("cwd"), *workspaces):
         if isinstance(path, str) and os.path.isdir(path):
             return path
     return None
@@ -73,9 +96,8 @@ def pre_tool_use(data: dict[str, Any], hook: str) -> dict[str, Any] | None:
     command = args.get("CommandLine")
     if not isinstance(command, str) or not command.strip():
         return None
-    cwd = args.get("Cwd")
-    if not (isinstance(cwd, str) and os.path.isdir(cwd)):
-        cwd = first_workspace(data) or os.getcwd()
+    cwd = resolve_cwd(data, args.get("Cwd")) or os.getcwd()
+    extra_env = {"AGENT_DELEGATE_WORKER": "1"} if is_subagent(data) else None
 
     result = run_hook(
         hook,
@@ -86,6 +108,7 @@ def pre_tool_use(data: dict[str, Any], hook: str) -> dict[str, Any] | None:
             "cwd": cwd,
         },
         cwd,
+        extra_env=extra_env,
     )
     # Shared PreToolUse hooks block with exit code 2 and explain on stderr.
     if result.returncode == 2:
@@ -95,17 +118,25 @@ def pre_tool_use(data: dict[str, Any], hook: str) -> dict[str, Any] | None:
 
 
 def stop(data: dict[str, Any], hook: str) -> dict[str, Any] | None:
-    # Only nudge after a normal turn end, never after a cancel, error, or limit.
+    # Only nudge after a normal idle turn end, never after cancel, error, or limit.
     if data.get("terminationReason") not in (None, "", "NO_TOOL_CALL"):
         return None
-    cwd = first_workspace(data)
+    if data.get("fullyIdle") is False:
+        return None
+    cwd = resolve_cwd(data)
     if cwd is None:
         return None
 
+    stop_hook_active = bool(
+        data.get("continuationActive") or data.get("continuation_active")
+    )
+    extra_env = {"AGENT_DELEGATE_WORKER": "1"} if is_subagent(data) else None
+
     result = run_hook(
         hook,
-        {"hook_event_name": "Stop", "stop_hook_active": False, "cwd": cwd},
+        {"hook_event_name": "Stop", "stop_hook_active": stop_hook_active, "cwd": cwd},
         cwd,
+        extra_env=extra_env,
     )
     verdict = parse_object(result.stdout)
     reason = verdict.get("reason")
