@@ -79,11 +79,12 @@ Use `.agents/skills/<name>/SKILL.md` as the canonical repo-scoped skills path
 for normal app, library, and tooling repos. These skills travel with the
 codebase and intentionally load only when working in that repo.
 
-Keep user-global skills in user-level locations such as `~/.agents/skills`,
-`~/.gemini/config/skills`, or `~/.gemini/antigravity-cli/skills`, or in a
-dotfiles-managed source that links there. Do not symlink that user-global source
-back into a repo's `.agents/skills` unless duplicate workspace visibility is
-intentional.
+Keep user-global skills in user-level locations such as `~/.agents/skills` or
+`~/.gemini/config/skills`, or in a dotfiles-managed source that links there.
+Avoid `~/.gemini/antigravity-cli/skills` for shared global skills: in
+Antigravity CLI it overrides workspace `.agents/skills` and ignores
+`skills.json` `exclude` rules. Do not symlink a user-global source back into
+a repo's `.agents/skills` unless duplicate workspace visibility is intentional.
 
 Codex and Antigravity discover workspace skills in `.agents/skills`.
 Claude Code discovers `.claude/skills/<name>/SKILL.md`; add a per-skill

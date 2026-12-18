@@ -28,20 +28,23 @@ selection. Keep hooks and permissions in their existing host adapters.
 |---|---|
 | Claude Code | Loads the checkout as a [skills-directory plugin](https://code.claude.com/docs/en/plugins/create#make-a-plugin-load-in-every-session). Use `/reload-plugins` after edits. Invoke `/dotfiles:jj` or `/jj` when unambiguous. |
 | Codex and ChatGPT Desktop | Scan the [local skills](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills) directly. Select a skill with `$` in Codex CLI or `@` in ChatGPT. Restart if the change is missing. This setup does not sync to web or mobile. |
-| Antigravity | Continue using the existing direct links to the skills tree. |
+| Antigravity and Jetski | Share `~/.gemini/config/skills` across CLI, App, IDE, and Jetski (legacy IDE fallback keeps `~/.gemini/antigravity/skills`). Run `/skills reload` in CLI after edits. Avoid linking `~/.gemini/antigravity-cli/skills`, which overrides workspace `.agents/skills` and ignores `skills.json` `exclude` rules. |
 
 Check discovery locally without a model call:
 
 ```bash
 claude plugin details dotfiles
 codex debug prompt-input | rg -o 'dotfiles:[a-z0-9-]+: \(file: [^)]*\)'
+agy -p '/skills' --output-format json
 ```
 
 On 2026-12-12, Claude Code 2.1.345 and Codex 0.177.1 (CLI and the binary
-bundled with ChatGPT Desktop) discovered all five skills. In a running
-Codex app server, the cached list still missed a new skill after 12.5 seconds.
-A fresh scan picked it up. Use a new session to verify changes to the linked
-tree before diagnosing a missing skill.
+bundled with ChatGPT Desktop) discovered all five skills. On 2026-12-19,
+Antigravity CLI 1.6.0 discovered all five skills from `~/.gemini/config/skills`
+and let workspace `.agents/skills` override them. In a running Codex app
+server, the cached list still missed a new skill after 12.5 seconds. A fresh
+scan picked it up. Use a new session to verify changes to the linked tree
+before diagnosing a missing skill.
 
 For delegation maintenance, see the [model selection research](../config/agent/skills/agent-delegate/references/model-research.md).
 The lead chooses the worker model for the task. Research notes load on demand.
@@ -60,6 +63,9 @@ sync, trash and imports stay out of the checkout. On older machines:
 3. Run the [Dotbot create and link steps](../AGENTS.md#key-commands).
    The [mappings](../install-conf/dotbot.conf.yaml) skip either child link
    while its parent is still a symlink to prevent writing into the checkout.
+4. Remove any legacy `~/.gemini/antigravity-cli/skills` symlink if it resolves
+   to this checkout's `config/agent/skills`; Dotbot leaves valid symlinks alone
+   when a link entry is retired.
 
 ## Skill Resource Reads
 
@@ -114,8 +120,8 @@ implicit.
 |---|---|---|
 | Claude Code | Loads global `~/.claude/CLAUDE.md`. See [project discovery](../config/agent/skills/repo-agent-config/SKILL.md#instruction-discovery). | The [user settings](../config/agent/claude/settings.json) enable [both instruction filenames](https://code.claude.com/docs/en/memory#choose-which-instruction-files-load) so local or ancestor Claude files cannot mask shared rules. Distinct files in older projects may both contribute instructions. |
 | Codex | Reads `AGENTS.md` for global and repo-local instructions, and discovers shared skills through the cross-agent skills path. | Use Codex's native instruction filename while keeping shared skills out of Codex-owned state, cache, and bundled system skill directories. |
-| Antigravity CLI | Reads the Gemini global guidance, repo-local `AGENTS.md`, and its CLI-specific user skills and settings locations. | Keep it on the same global Gemini guidance while preserving native skill discovery and merging stable settings into CLI-owned runtime config. |
-| Antigravity IDE / 2.0 | Reads the Gemini global guidance, repo-local `AGENTS.md`, and IDE/2.0 skill locations. | Keep IDE/2.0 skill adapters separate because those clients check their own skill discovery locations. |
+| Antigravity CLI / Jetski | Reads `~/.gemini/GEMINI.md`, repo-local `AGENTS.md`, shared `~/.gemini/config/skills` and plugins, plus CLI-specific `settings.json`. | Share `~/.gemini/config/skills` so workspace `.agents/skills` keeps precedence over global skills (unlike `~/.gemini/antigravity-cli/skills`), and merge stable settings into CLI-owned runtime config. |
+| Antigravity App / IDE | Reads `~/.gemini/GEMINI.md`, repo-local `AGENTS.md`, and shared `~/.gemini/config/skills` and plugins (IDE also keeps legacy `~/.gemini/antigravity/skills` fallback). | Share the same `~/.gemini/config/` root across App, IDE, CLI, and Jetski while retaining the legacy IDE skill link for older installs. |
 
 ## Agent Hooks
 

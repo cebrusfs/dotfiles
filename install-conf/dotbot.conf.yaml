@@ -121,9 +121,12 @@
         path: config/agent/global.md
         force: true
         backup: true
+    # Antigravity CLI, App, IDE, and Jetski share ~/.gemini/config/skills.
+    # Do not link ~/.gemini/antigravity-cli/skills: in CLI it overrides
+    # workspace .agents/skills and ignores skills.json exclude rules.
     ~/.gemini/config/skills: config/agent/skills
+    # Legacy Antigravity IDE fallback.
     ~/.gemini/antigravity/skills: config/agent/skills
-    ~/.gemini/antigravity-cli/skills: config/agent/skills
     # Antigravity and Jetski load hooks from enabled plugins in this root.
     ~/.gemini/config/plugins/dotfiles-agent: config/agent/antigravity/plugin
 
