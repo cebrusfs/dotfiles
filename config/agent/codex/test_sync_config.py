@@ -209,6 +209,7 @@ class ConfigSyncTests(unittest.TestCase):
         # On-demand ACP can disable telemetry and keep session state in a temporary directory.
         self.assertNotIn("play.googleapis.com", domains)
         roots = profile["workspace_roots"]
+        self.assertTrue(roots["~/working/jj-workspaces"])
         self.assertTrue(roots["~/Library/Caches/org.swift.swiftpm/manifests"])
         self.assertNotIn("~/Library/Caches/org.swift.swiftpm", roots)
         self.assertNotIn("~/Library/Caches", roots)

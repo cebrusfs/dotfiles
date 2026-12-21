@@ -254,7 +254,8 @@
         "~/.local/state/mise/packslip",
         "~/.local/share/uv",
         "~/.cargo",
-        "~/.rustup"
+        "~/.rustup",
+        "~/working/jj-workspaces"
       ]
     },
     "network": {

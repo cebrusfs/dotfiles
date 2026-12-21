@@ -24,6 +24,7 @@ extends = ":workspace"
 "~/.local/share/uv" = true
 "~/.cargo" = true
 "~/.rustup" = true
+"~/working/jj-workspaces" = true
 
 [permissions.my-default.filesystem]
 # Name shared tool reads explicitly so my-infra can drop the broad :root read.

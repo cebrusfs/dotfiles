@@ -18,10 +18,11 @@ case "$base" in '' | *[!0-9a-f]*) exit 1;; esac
 ```
 
 Claude's native [WorktreeCreate](https://code.claude.com/docs/en/hooks#worktreecreate-input)
-receives a name and no revision. The [jj default](https://docs.jj-vcs.dev/latest/cli-reference/#jj-workspace-add)
-selects the closest immutable ancestors and can omit all unpushed work.
-Use `isolation: "worktree"` only if the configured revset resolves to the
-chosen ID. Otherwise create the workspace explicitly.
+receives a name and no revision (it creates under `~/working/jj-workspaces`).
+The [jj default](https://docs.jj-vcs.dev/latest/cli-reference/#jj-workspace-add)
+selects the closest immutable ancestors and can omit unpushed work. Use
+`isolation: "worktree"` only if `revsets.workspace-add` resolves to `base`;
+otherwise create the workspace explicitly.
 
 ```bash
 revset=$(jj config get revsets.workspace-add) || exit 1
@@ -35,14 +36,21 @@ brief before editing. Stop on a mismatch or failed check.
 
 ## Explicit workspace
 
-Set `name` to a unique workspace name and `workspace_parent` to the absolute
-path of the runtime's approved workspace directory. Run from the lead checkout.
+Create workspaces under `~/working/jj-workspaces` (override via
+`JJ_WORKSPACES_DIR`, non-hidden and outside every repo working tree;
+enforced by `jj-guard.py`). Keep repo-internal dotfile edits (`.env*`,
+`.github/*`, `.agents/*`) on the lead so dotfile guardrails do not stall
+workers. Run from the lead checkout.
 
 ```bash
 case "${name:?set a workspace name}" in *[!A-Za-z0-9_-]*) exit 1;; esac
-case "${workspace_parent:?choose a workspace directory}" in /*) ;; *) exit 1;; esac
+workspace_parent="${JJ_WORKSPACES_DIR:-$HOME/working/jj-workspaces}"
+case "$workspace_parent" in /*) ;; *) exit 1;; esac
+case "/$workspace_parent/" in */.*) exit 1;; esac
+mkdir -p "$workspace_parent" && chmod 0700 "$workspace_parent" || exit 1
 workspace_parent=$(cd "$workspace_parent" && pwd -P) || exit 1
-ws="$workspace_parent/$name"
+case "/$workspace_parent/" in */.*) exit 1;; esac
+ws="$workspace_parent/$(basename "$PWD")-$name"
 jj workspace add -r "${base:?select a commit ID}" --name "$name" -- "$ws" || exit 1
 ```
 

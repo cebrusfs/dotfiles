@@ -7,6 +7,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -20,13 +21,18 @@ hook = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(hook)
 
 
-def check(command: str) -> int:
+def check(command: str, cwd: str = "") -> int:
     with contextlib.redirect_stderr(io.StringIO()):
-        return hook.validate_command(command)
+        return hook.validate_command(command, cwd=cwd)
 
 
-def invoke_main(command: str, argv: list[str] | None = None) -> tuple[int, str, str]:
-    payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+def invoke_main(
+    command: str, argv: list[str] | None = None, cwd: str = ""
+) -> tuple[int, str, str]:
+    body: dict[str, object] = {"tool_name": "Bash", "tool_input": {"command": command}}
+    if cwd:
+        body["cwd"] = cwd
+    payload = json.dumps(body)
     out = io.StringIO()
     err = io.StringIO()
     with (
@@ -137,6 +143,52 @@ class PromptsReversibleGlobalAndRemoteSubcommands(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
         self.assertIn("jj git push", err)
+
+
+class GuidesWorkspaceAddDestinations(unittest.TestCase):
+    def test_blocks_hidden_ancestor_segments(self) -> None:
+        for command in (
+            "jj workspace add --name a /tmp/working/.repo-ws/a",
+            "jj workspace add -r main --name a -- $HOME/.claude/worktrees/a",
+            "jj workspace add --name a ~/.worktrees/a",
+            "jj workspace add --name a ../.worktrees/a",
+            "bash -c 'jj workspace add --name a /tmp/repo/.ws/a'",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(check(command, cwd="/tmp/working/repo"), 2)
+
+    def test_blocks_destination_inside_jj_repo(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp) / "repo"
+            (repo / ".jj").mkdir(parents=True)
+            sibling = Path(tmp) / "jj-workspaces" / "repo-ci"
+            for command, cwd in (
+                (f"jj workspace add --name a {repo / 'ws' / 'a'}", ""),
+                (f"jj -R {repo} workspace add --name a ws/a", str(repo)),
+                (f"jj --repository={repo} workspace add -r main --name a -- ws-a", str(repo)),
+            ):
+                with self.subTest(command=command):
+                    self.assertEqual(check(command, cwd=cwd), 2)
+
+            self.assertEqual(
+                check(f"jj -R {repo} workspace add -r main --name ci -- {sibling}", cwd=str(repo)),
+                0,
+            )
+
+    def test_allows_shared_parent_vars_help_and_messages(self) -> None:
+        for command in (
+            "jj workspace add -r main --name ci -- ~/working/jj-workspaces/repo-ci",
+            "jj workspace add -r main --name ci -- ../repo-ci",
+            'jj workspace add -r main --name "$name" -- "$ws"',
+            "jj workspace add --help",
+            "jj describe -m 'docs: jj workspace add /tmp/.ws/a is blocked'",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(check(command, cwd="/tmp/working/repo"), 0)
+                self.assertEqual(
+                    invoke_main(command, ["--report-ask"], cwd="/tmp/working/repo"),
+                    (0, "", ""),
+                )
 
 
 class AllowsSafeCommands(unittest.TestCase):

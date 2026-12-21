@@ -20,7 +20,7 @@ class HookCase(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.home = Path(tmp.name).resolve()
-        self.root = self.home / ".claude" / "worktrees"
+        self.root = self.home / "working" / "jj-workspaces"
         self.env = {
             "PATH": os.environ["PATH"],
             "HOME": str(self.home),
@@ -56,7 +56,7 @@ class WorkspaceGuards(HookCase):
             r'''#!/bin/sh
 echo "$*" >>"$HOME/calls"
 case "$*" in
-    *"workspace list"*) echo "worker $HOME/.claude/worktrees/worker" ;;
+    *"workspace list"*) echo "worker $HOME/working/jj-workspaces/worker" ;;
     *" log "*) echo abcd ;;
     *"file list"*) exit "$LIST_STATUS" ;;
     *"workspace remove"*) exit "$REMOVE_STATUS" ;;
@@ -74,7 +74,7 @@ esac
         ))
 
     def test_foreign_nested_and_symlink_paths(self) -> None:
-        other = self.home / "repo/.claude/worktrees/worker"
+        other = self.home / "repo/working/jj-workspaces/worker"
         other.mkdir(parents=True)
         link = self.root / "link"
         link.symlink_to(other)
@@ -89,6 +89,16 @@ esac
         self.record()
         self.root.rename(self.home / "other")
         self.root.symlink_to(self.home / "other")
+        self.assert_kept(self.ws)
+        result = self.hook(CREATE, cwd=str(self.home), name="worker")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.calls.exists())
+
+    def test_symlinked_working_parent(self) -> None:
+        self.record()
+        working = self.home / "working"
+        working.rename(self.home / "other-working")
+        working.symlink_to(self.home / "other-working")
         self.assert_kept(self.ws)
         result = self.hook(CREATE, cwd=str(self.home), name="worker")
         self.assertNotEqual(result.returncode, 0)

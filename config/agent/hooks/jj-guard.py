@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Enforce jj VCS safety boundaries in agent PreToolUse hooks.
 
-Hard-blocks `--ignore-immutable` and irreversible/outward jj commands
-(`jj git push`, `jj op abandon`, `jj util gc`) across Claude Code, Codex, and
-Antigravity/Jetski — closing gaps that prefix-based permission rules miss (such
-as `jj -R <repo> git push` or `bash -c '...'`).
+Hard-blocks `--ignore-immutable`, irreversible/outward jj commands
+(`jj git push`, `jj op abandon`, `jj util gc`), and `jj workspace add`
+destinations under dot-prefixed segments or inside a jj working tree across
+Claude Code, Codex, and Antigravity/Jetski — closing gaps that prefix-based
+permission rules miss (such as `jj -R <repo> git push` or `bash -c '...'`).
 
 When invoked with `--report-ask` (used by the Antigravity/Jetski hook adapter),
 also emits a JSON `force_ask` verdict on stdout for reversible repo-wide
@@ -16,6 +17,7 @@ enforce the shared tiers without a separate settings sync script.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
 import sys
@@ -37,6 +39,17 @@ JJ_VALUE_OPTIONS = {
     "--config",
     "--config-file",
 }
+WORKSPACE_ADD_VALUE_OPTIONS = {
+    "-r",
+    "--revision",
+    "--name",
+    "--sparse-patterns",
+}
+WORKSPACE_ADD_BLOCK_MSG = (
+    "BLOCKED: `jj workspace add` destination must not contain dot-prefixed "
+    "segments or sit inside a jj repository working tree. Use the shared "
+    "non-hidden parent `~/working/jj-workspaces/<repo>-<name>` instead."
+)
 DENIED_SUBCOMMANDS: dict[tuple[str, str], str] = {
     (
         "git",
@@ -251,7 +264,92 @@ def extract_shell_script(segment: list[str], cmd_index: int) -> str:
     return ""
 
 
-def scan_jj_args(args: list[str]) -> tuple[str, str]:
+def _expand_home_and_tilde(path: str) -> str:
+    home = os.environ.get("HOME") or os.path.expanduser("~")
+    if path == "$HOME":
+        return home
+    if path.startswith("$HOME/"):
+        return home + path[5:]
+    if path == "${HOME}":
+        return home
+    if path.startswith("${HOME}/"):
+        return home + path[7:]
+    if path == "~" or path.startswith("~/"):
+        return os.path.expanduser(path)
+    return path
+
+
+def has_hidden_segment(path: str) -> bool:
+    normalized = os.path.normpath(path)
+    return any(
+        part.startswith(".") and part not in (".", "..")
+        for part in normalized.split("/")
+        if part
+    )
+
+
+def find_jj_repo_root(path: str) -> str:
+    if not path or not os.path.isabs(path):
+        return ""
+    cur = os.path.realpath(path)
+    while True:
+        if os.path.exists(os.path.join(cur, ".jj")):
+            return cur
+        parent = os.path.dirname(cur)
+        if parent == cur:
+            return ""
+        cur = parent
+
+
+def _is_inside(candidate: str, root: str) -> bool:
+    try:
+        return os.path.commonpath([candidate, root]) == root
+    except ValueError:
+        return False
+
+
+def check_workspace_add_dest(dest: str, cwd: str = "", repo_arg: str = "") -> str:
+    expanded = _expand_home_and_tilde(dest)
+    # Skip unexpanded shell variables such as `"$ws"` or `"$workspace_parent/a"`.
+    if "$" in expanded:
+        return ""
+
+    expanded_cwd = _expand_home_and_tilde(cwd) if cwd else ""
+    if expanded_cwd and "$" in expanded_cwd:
+        expanded_cwd = ""
+
+    if os.path.isabs(expanded):
+        resolved = os.path.normpath(expanded)
+    elif expanded_cwd and os.path.isabs(expanded_cwd):
+        resolved = os.path.normpath(os.path.join(expanded_cwd, expanded))
+    else:
+        resolved = os.path.normpath(expanded)
+
+    if has_hidden_segment(resolved):
+        return WORKSPACE_ADD_BLOCK_MSG
+
+    if os.path.isabs(resolved):
+        real_dest = os.path.realpath(resolved)
+        if find_jj_repo_root(real_dest):
+            return WORKSPACE_ADD_BLOCK_MSG
+
+        if repo_arg:
+            expanded_repo = _expand_home_and_tilde(repo_arg)
+            if "$" not in expanded_repo:
+                if (
+                    not os.path.isabs(expanded_repo)
+                    and expanded_cwd
+                    and os.path.isabs(expanded_cwd)
+                ):
+                    expanded_repo = os.path.join(expanded_cwd, expanded_repo)
+                repo_root = find_jj_repo_root(expanded_repo)
+                if repo_root and _is_inside(real_dest, repo_root):
+                    return WORKSPACE_ADD_BLOCK_MSG
+
+    return ""
+
+
+def scan_jj_args(args: list[str], cwd: str = "") -> tuple[str, str]:
     """Return `(decision, reason)` for the tokens following a `jj` command."""
     # Always block `--ignore-immutable`, even alongside `--help`.
     index = 0
@@ -274,16 +372,41 @@ def scan_jj_args(args: list[str]) -> tuple[str, str]:
 
     positionals: list[str] = []
     help_requested = False
+    after_double_dash = False
+    repo_arg = ""
     index = 0
     while index < len(args):
         token = args[index]
+        if after_double_dash:
+            positionals.append(token)
+            index += 1
+            continue
         if token == "--":
-            break
+            after_double_dash = True
+            index += 1
+            continue
         if token in ("-h", "--help"):
             help_requested = True
             index += 1
             continue
+        if token in ("-R", "--repository"):
+            if index + 1 < len(args):
+                repo_arg = args[index + 1]
+            index += 2
+            continue
+        if token.startswith("--repository="):
+            repo_arg = token.split("=", 1)[1]
+            index += 1
+            continue
         if token in JJ_VALUE_OPTIONS:
+            index += 2
+            continue
+        if (
+            len(positionals) >= 2
+            and positionals[0] == "workspace"
+            and positionals[1] == "add"
+            and token in WORKSPACE_ADD_VALUE_OPTIONS
+        ):
             index += 2
             continue
         if token.startswith("-"):
@@ -301,10 +424,14 @@ def scan_jj_args(args: list[str]) -> tuple[str, str]:
         return ("deny", DENIED_SUBCOMMANDS[pair])
     if pair in ASK_SUBCOMMANDS:
         return ("ask", ASK_SUBCOMMANDS[pair])
+    if pair == ("workspace", "add") and len(positionals) >= 3:
+        reason = check_workspace_add_dest(positionals[2], cwd=cwd, repo_arg=repo_arg)
+        if reason:
+            return ("deny", reason)
     return ("", "")
 
 
-def evaluate_command(command: str, depth: int = 0) -> tuple[str, str]:
+def evaluate_command(command: str, depth: int = 0, cwd: str = "") -> tuple[str, str]:
     if depth > MAX_NESTING:
         return ("", "")
     try:
@@ -321,11 +448,11 @@ def evaluate_command(command: str, depth: int = 0) -> tuple[str, str]:
             continue
         base = segment[cmd_index].rsplit("/", 1)[-1]
         if base == "jj":
-            decision, reason = scan_jj_args(segment[cmd_index + 1 :])
+            decision, reason = scan_jj_args(segment[cmd_index + 1 :], cwd=cwd)
         else:
             nested = extract_shell_script(segment, cmd_index)
             decision, reason = (
-                evaluate_command(nested, depth + 1) if nested else ("", "")
+                evaluate_command(nested, depth + 1, cwd=cwd) if nested else ("", "")
             )
         if decision == "deny":
             return (decision, reason)
@@ -335,8 +462,8 @@ def evaluate_command(command: str, depth: int = 0) -> tuple[str, str]:
     return pending_ask
 
 
-def validate_command(command: str) -> int:
-    decision, reason = evaluate_command(command)
+def validate_command(command: str, cwd: str = "") -> int:
+    decision, reason = evaluate_command(command, cwd=cwd)
     if decision == "deny":
         print(reason, file=sys.stderr)
         return 2
@@ -377,7 +504,8 @@ def main(argv: list[str] | None = None) -> int:
     if not command:
         return 0
 
-    decision, reason = evaluate_command(command)
+    cwd = hook_string(data, ("cwd",), ("toolCall", "args", "Cwd"))
+    decision, reason = evaluate_command(command, cwd=cwd)
     if decision == "deny":
         print(reason, file=sys.stderr)
         return 2

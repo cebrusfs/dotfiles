@@ -8,12 +8,13 @@ name=$(jq -er '.name | strings | select(test("\\A[a-zA-Z0-9_-]+\\z"))' <<<"$payl
 
 cd "$cwd"
 home=$(cd -P "$HOME" && pwd)
-root="$home/.claude/worktrees"
-if [ -L "$home/.claude" ] || [ -L "$root" ]; then
-    echo "Refusing a symlinked Claude workspace root" >&2
+root="$home/working/jj-workspaces"
+if [ -L "$home/working" ] || [ -L "$root" ]; then
+    echo "Refusing a symlinked jj workspace root" >&2
     exit 1
 fi
 mkdir -p "$root"
+chmod 0700 "$root"
 # A delayed removal for a reused name must never target the new checkout.
 ws=$(mktemp -d "$root/$(basename "$cwd")-$name-XXXXXXXX")
 if ! jj workspace add --name="$name" "$ws" >&2; then

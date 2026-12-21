@@ -10,7 +10,9 @@ refuse() {
 ws=$(jq -ers 'select(length == 1) | .[0].worktree_path | strings |
     select(startswith("/") and (test("[[:cntrl:]]") | not))') || refuse "invalid worktree path"
 home=$(cd -P "$HOME" && pwd)
-[ "${ws%/*}" = "$home/.claude/worktrees" ] && [ ! -L "$ws" ] || refuse "unexpected path"
+[ "${ws%/*}" = "$home/working/jj-workspaces" ] &&
+    [ ! -L "$home/working" ] && [ ! -L "$home/working/jj-workspaces" ] &&
+    [ ! -L "$ws" ] || refuse "unexpected path"
 [ -e "$ws" ] || exit 0
 cd -P "$ws" || refuse "inaccessible directory"
 [ "$PWD" = "$ws" ] && [ -d .jj ] && [ ! -L .jj ] || refuse "invalid workspace root"

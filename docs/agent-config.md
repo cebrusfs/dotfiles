@@ -165,12 +165,13 @@ backs it up before restoring the managed symlink.
 
 `config/agent/hooks/validate-commit-message.py` is the shared commit-message style
 validator. `config/agent/hooks/jj-guard.py` is the shared guard for jj safety
-boundaries: it blocks `--ignore-immutable`, `jj git push`, `jj op abandon`, and
-`jj util gc` across all three hosts (including global flags such as `jj -R` and
-nested `sh -c` wrappers that prefix rules miss), and with `--report-ask` in
-Antigravity/Jetski also returns `force_ask` for `jj op integrate`,
-`jj op restore`, `jj op revert`, and `jj git remote`. Both are wired as
-PreToolUse hooks for Claude (`config/agent/claude/settings.json`), Codex
+boundaries: it blocks `--ignore-immutable`, `jj git push`, `jj op abandon`,
+`jj util gc`, and `jj workspace add` destinations under dot-prefixed segments
+or inside a jj working tree across all three hosts (including global flags such
+as `jj -R` and nested `sh -c` wrappers), and with `--report-ask` in
+Antigravity/Jetski returns `force_ask` for `jj op integrate`, `jj op restore`,
+`jj op revert`, and `jj git remote`. Both are wired as PreToolUse hooks for
+Claude (`config/agent/claude/settings.json`), Codex
 (`config/agent/codex/hooks.json`), and Antigravity/Jetski (the plugin below).
 Both accept native Claude/Codex hook JSON on stdin; only
 `validate-commit-message.py` additionally supports `AGENT_COMMIT_COMMAND` for
@@ -415,6 +416,7 @@ jq --arg home "$HOME" --arg repo "$PWD" '
     "write_file(\($home)/.local/share/mise)",
     "write_file(\($home)/.local/state/mise/packslip)",
     "write_file(\($home)/Library/Caches/org.swift.swiftpm/manifests)",
+    "write_file(\($home)/working/jj-workspaces)",
     "read_url(cerberus.fish)",
     "read_url(github.com)",
     "read_url(githubusercontent.com)",
@@ -580,11 +582,11 @@ and shell wrappers subject to native review. The Stop hook runs through
 its own declaration.
 Prefix rules match trailing arguments. Keep them narrow.
 
-A secondary jj workspace or Git worktree keeps shared metadata in its primary
-checkout, outside the workspace roots, so jj writes there go through native
-approval. Keep checkout paths out of this template; for a long-lived linked
-workspace, grant only its verified metadata directories per session with
-`--add-dir`, never a whole parent checkout.
+Secondary jj workspaces and Git worktrees live under `~/working/jj-workspaces`
+(mode `0700`, granted in `my-default` via `workspace_roots`). Shared repo
+metadata lives in the primary checkout outside those roots, so jj writes there
+use native approval unless a long-lived session grants only the verified
+metadata directories with `--add-dir` (never a whole parent checkout).
 
 The [daily profile](../config/agent/codex/config.toml) extends `:workspace`
 with the listed cache and install directories and the Git metadata grant
