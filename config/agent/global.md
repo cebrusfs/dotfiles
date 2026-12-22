@@ -39,7 +39,9 @@
 ## Durable files
 
 * Single source of truth: a rule or fact has exactly one owning file; other
-  files link to it instead of restating it.
+  files link to it instead of restating it. When rewriting docs or guidelines,
+  drop outdated info and superseded history; keep only the latest final
+  guideline to save tokens.
 * Prefer relative paths in docs, and `$TMPDIR` over `/tmp`. Never hardcode
   absolute home paths, usernames, or an assumed repo checkout location in
   durable files under a shared config repo; use repo-relative paths or
