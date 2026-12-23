@@ -256,6 +256,7 @@
         "~/Library/Caches/mise",
         "~/Library/Caches/org.swift.swiftpm/manifests",
         "~/.cache/gh",
+        "~/.cache/mise",
         "~/.cache/uv",
         "~/.bun/install/cache",
         "~/Library/Caches/bun",

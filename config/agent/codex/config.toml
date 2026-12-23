@@ -17,6 +17,7 @@ extends = ":workspace"
 "~/Library/Caches/mise" = true
 "~/Library/Caches/org.swift.swiftpm/manifests" = true
 "~/.cache/gh" = true
+"~/.cache/mise" = true
 "~/.cache/uv" = true
 "~/.bun/install/cache" = true
 "~/Library/Caches/bun" = true

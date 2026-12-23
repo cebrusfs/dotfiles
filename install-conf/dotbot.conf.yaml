@@ -57,6 +57,17 @@
     ~/working:
     ~/working/jj-workspaces:
         mode: 0700
+    # Pre-create cross-OS cache and tool directories so Linux Claude bubblewrap
+    # does not fail with Read-only file system on missing allowWrite paths.
+    ~/.cache/gh:
+    ~/.cache/mise:
+    ~/.cache/uv:
+    ~/.local/share/mise:
+    ~/.local/share/uv:
+    ~/.local/state/mise/packslip:
+    ~/.bun/install/cache:
+    ~/.cargo:
+    ~/.rustup:
 
 - shell:
     # Dotbot create entries do not support `if`; keep this macOS-only directory
