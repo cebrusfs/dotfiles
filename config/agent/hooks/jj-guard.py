@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""Enforce jj VCS safety boundaries in agent PreToolUse hooks.
+"""Enforce jj and git VCS safety boundaries in agent PreToolUse hooks.
 
-Hard-blocks `--ignore-immutable`, irreversible/outward jj commands
-(`jj git push`, `jj op abandon`, `jj util gc`), and `jj workspace add`
-destinations under dot-prefixed segments or inside a jj working tree across
-Claude Code, Codex, and Antigravity/Jetski — closing gaps that prefix-based
-permission rules miss (such as `jj -R <repo> git push` or `bash -c '...'`).
+Hard-blocks `--ignore-immutable`, irreversible jj commands (`jj op abandon`,
+`jj util gc`), `jj workspace add` destinations under dot-prefixed segments or
+inside a jj working tree, and unguarded `git push` force/deletion forms
+(`--force`, `-f`, `--delete`, `-d`, `--mirror`, `--prune`, `+ref`, `:ref`)
+across Claude Code, Codex, and Antigravity/Jetski — closing gaps that
+prefix-based permission rules miss (such as `jj -R <repo> git push`,
+`git -C <repo> push --force`, or `bash -c '...'`).
 
 When invoked with `--report-ask` (used by the Antigravity/Jetski hook adapter),
-also emits a JSON `force_ask` verdict on stdout for reversible repo-wide
-rollbacks (`jj op integrate`, `jj op restore`, `jj op revert`) and remote
-configuration (`jj git remote`), letting Antigravity CLI, App, IDE, and Jetski
-enforce the shared tiers without a separate settings sync script.
+also emits a JSON `force_ask` verdict on stdout for `jj git push`,
+non-destructive `git push` (including `--force-with-lease`), reversible
+repo-wide rollbacks (`jj op integrate`, `jj op restore`, `jj op revert`), and
+remote configuration (`jj git remote`), skipping `--help` and non-destructive
+`--dry-run`, letting Antigravity CLI, App, IDE, and Jetski enforce the shared
+tiers without a separate settings sync script.
 """
 
 from __future__ import annotations
@@ -45,16 +49,53 @@ WORKSPACE_ADD_VALUE_OPTIONS = {
     "--name",
     "--sparse-patterns",
 }
+JJ_PUSH_VALUE_OPTIONS = {
+    "-b",
+    "--bookmark",
+    "-t",
+    "--tag",
+    "-r",
+    "--revision",
+    "-c",
+    "--change",
+    "-o",
+    "--option",
+    "--remote",
+    "--named",
+}
+GIT_GLOBAL_VALUE_OPTIONS = {
+    "-C",
+    "-c",
+    "--config-env",
+    "--git-dir",
+    "--work-tree",
+    "--namespace",
+    "--super-prefix",
+    "--attr-source",
+}
+GIT_PUSH_VALUE_OPTIONS = {
+    "-o",
+    "--push-option",
+    "--repo",
+    "--receive-pack",
+    "--exec",
+}
+GIT_PUSH_DENIED_LONG_FLAGS = {"--force", "--delete", "--mirror", "--prune"}
+GIT_PUSH_DESTRUCTIVE_MSG = (
+    "BLOCKED: unguarded force pushes and remote ref deletions (`--force`, "
+    "`-f`, `--delete`, `-d`, `--mirror`, `--prune`, `+ref`, `:ref`) are "
+    "forbidden. Use `--force-with-lease` only with explicit user authorization."
+)
+GIT_PUSH_ASK_MSG = (
+    "Pushing to a Git remote (`git push`) is off by default and requires "
+    "explicit user authorization."
+)
 WORKSPACE_ADD_BLOCK_MSG = (
     "BLOCKED: `jj workspace add` destination must not contain dot-prefixed "
     "segments or sit inside a jj repository working tree. Use the shared "
     "non-hidden parent `~/working/jj-workspaces/<repo>-<name>` instead."
 )
 DENIED_SUBCOMMANDS: dict[tuple[str, str], str] = {
-    (
-        "git",
-        "push",
-    ): "BLOCKED: `jj git push` publishes to a remote. Publishing is the user's job; never push from an agent.",
     (
         "op",
         "abandon",
@@ -65,6 +106,10 @@ DENIED_SUBCOMMANDS: dict[tuple[str, str], str] = {
     ): "BLOCKED: `jj util gc` permanently deletes unreachable commits and operations. Never run it from an agent.",
 }
 ASK_SUBCOMMANDS: dict[tuple[str, str], str] = {
+    (
+        "git",
+        "push",
+    ): "Pushing to a Git remote (`jj git push`) is off by default and requires explicit user authorization.",
     (
         "op",
         "integrate",
@@ -372,6 +417,7 @@ def scan_jj_args(args: list[str], cwd: str = "") -> tuple[str, str]:
 
     positionals: list[str] = []
     help_requested = False
+    dry_run = False
     after_double_dash = False
     repo_arg = ""
     index = 0
@@ -409,6 +455,18 @@ def scan_jj_args(args: list[str], cwd: str = "") -> tuple[str, str]:
         ):
             index += 2
             continue
+        if (
+            len(positionals) >= 2
+            and positionals[0] == "git"
+            and positionals[1] == "push"
+            and token in JJ_PUSH_VALUE_OPTIONS
+        ):
+            index += 2
+            continue
+        if token == "--dry-run":
+            dry_run = True
+            index += 1
+            continue
         if token.startswith("-"):
             index += 1
             continue
@@ -422,6 +480,8 @@ def scan_jj_args(args: list[str], cwd: str = "") -> tuple[str, str]:
     pair = (sub1, positionals[1])
     if pair in DENIED_SUBCOMMANDS:
         return ("deny", DENIED_SUBCOMMANDS[pair])
+    if pair == ("git", "push") and dry_run:
+        return ("", "")
     if pair in ASK_SUBCOMMANDS:
         return ("ask", ASK_SUBCOMMANDS[pair])
     if pair == ("workspace", "add") and len(positionals) >= 3:
@@ -429,6 +489,88 @@ def scan_jj_args(args: list[str], cwd: str = "") -> tuple[str, str]:
         if reason:
             return ("deny", reason)
     return ("", "")
+
+
+def scan_git_args(args: list[str]) -> tuple[str, str]:
+    """Return `(decision, reason)` for the tokens following a `git` command."""
+    index = 0
+    while index < len(args):
+        token = args[index]
+        if token in ("-h", "--help") or token == "--":
+            return ("", "")
+        if token in GIT_GLOBAL_VALUE_OPTIONS:
+            index += 2
+            continue
+        if token.startswith("-"):
+            index += 1
+            continue
+        if token != "push":
+            return ("", "")
+        index += 1
+        break
+    else:
+        return ("", "")
+
+    positionals: list[str] = []
+    after_double_dash = False
+    help_requested = False
+    dry_run = False
+    deny_reason = ""
+    while index < len(args):
+        token = args[index]
+        if after_double_dash:
+            positionals.append(token)
+            index += 1
+            continue
+        if token == "--":
+            after_double_dash = True
+            index += 1
+            continue
+        if token in ("-h", "--help"):
+            help_requested = True
+            index += 1
+            continue
+        if token == "--dry-run":
+            dry_run = True
+            index += 1
+            continue
+        if token in GIT_PUSH_VALUE_OPTIONS:
+            index += 2
+            continue
+        if token.startswith("--"):
+            flag = token.split("=", 1)[0]
+            if flag in GIT_PUSH_DENIED_LONG_FLAGS:
+                deny_reason = GIT_PUSH_DESTRUCTIVE_MSG
+            index += 1
+            continue
+        if token.startswith("-") and len(token) > 1:
+            chars = token[1:]
+            for char_index, ch in enumerate(chars):
+                if ch == "o":
+                    if char_index == len(chars) - 1:
+                        index += 1
+                    break
+                if ch in ("f", "d"):
+                    deny_reason = GIT_PUSH_DESTRUCTIVE_MSG
+                elif ch == "h":
+                    help_requested = True
+                elif ch == "n":
+                    dry_run = True
+            index += 1
+            continue
+        positionals.append(token)
+        index += 1
+
+    for pos in positionals:
+        if pos.startswith("+") or (pos.startswith(":") and len(pos) > 1):
+            deny_reason = GIT_PUSH_DESTRUCTIVE_MSG
+            break
+
+    if deny_reason:
+        return ("deny", deny_reason)
+    if help_requested or dry_run:
+        return ("", "")
+    return ("ask", GIT_PUSH_ASK_MSG)
 
 
 def evaluate_command(command: str, depth: int = 0, cwd: str = "") -> tuple[str, str]:
@@ -449,6 +591,8 @@ def evaluate_command(command: str, depth: int = 0, cwd: str = "") -> tuple[str, 
         base = segment[cmd_index].rsplit("/", 1)[-1]
         if base == "jj":
             decision, reason = scan_jj_args(segment[cmd_index + 1 :], cwd=cwd)
+        elif base == "git":
+            decision, reason = scan_git_args(segment[cmd_index + 1 :])
         else:
             nested = extract_shell_script(segment, cmd_index)
             decision, reason = (

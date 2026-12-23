@@ -22,11 +22,21 @@ prefix_rule(
 
 prefix_rule(
     pattern = ["jj", "git", "push"],
-    decision = "forbidden",
-    justification = "Publishing is the user's job; agents must not push from colocated repos.",
+    decision = "prompt",
+    justification = "Remote pushes are off by default and require explicit user authorization.",
     match = [
         "jj git push",
         "jj git push --all",
+    ],
+)
+
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "Remote pushes are off by default and require explicit user authorization.",
+    match = [
+        "git push",
+        "git push origin main",
     ],
 )
 

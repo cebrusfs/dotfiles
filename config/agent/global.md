@@ -161,11 +161,19 @@ what would be shared and get my opt-in first.
 * Judge destructive operations by reversibility and by what I asked for: run
   one only when my request or the task implies it, and ask first when it is
   irreversible.
+* Never push (`git push`, `jj git push`, or equivalent remote ref writes)
+  unless I explicitly authorize it. Before pushing — or pulling on a dirty,
+  conflicted, or diverged tree — check state and stop to warn me on risk
+  (`main`/`master` or protected branch, unrequested target, `wip:`/`private:`
+  or unverified commits, public-repo secrets). Never run unguarded force pushes
+  or remote deletions (`--force`/`-f`, `--delete`/`-d`, `--mirror`, `--prune`,
+  `+ref`, `:ref`); `--force-with-lease` and `jj git push` need explicit
+  authorization.
 * A local jj step the operation log reverses, including `abandon`, `restore`,
   and `undo`, is allowed when my request or the task calls for it: confirm the
   target from `jj log` first and report the operation id. `jj git fetch` and
   `jj pull` are allowed. Deep rollbacks (`jj op restore`, `jj op revert`,
   `jj op integrate`) and remote configuration need my explicit instruction
-  naming the target. Never run `jj op abandon`, `jj util gc`, or
-  `jj git push`, and never bypass VCS safety or immutability protections such
-  as `jj --ignore-immutable`; publishing is my job. `jj op log` is read-only.
+  naming the target. Never run `jj op abandon` or `jj util gc`, and never
+  bypass VCS safety or immutability protections such as
+  `jj --ignore-immutable`. `jj op log` is read-only.

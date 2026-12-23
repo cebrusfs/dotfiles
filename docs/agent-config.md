@@ -176,14 +176,17 @@ writing. Reapply the dotbot link to restore a detached settings file; dotbot
 backs it up before restoring the managed symlink.
 
 `config/agent/hooks/validate-commit-message.py` is the shared commit-message style
-validator. `config/agent/hooks/jj-guard.py` is the shared guard for jj safety
-boundaries: it blocks `--ignore-immutable`, `jj git push`, `jj op abandon`,
-`jj util gc`, and literal `jj workspace add` destinations under dot-prefixed
-segments or inside a jj working tree across all three hosts (including global
-flags such as `jj -R` and nested `sh -c` wrappers). It skips destinations with
-unexpanded shell variables such as `"$ws"`. With `--report-ask` in
-Antigravity/Jetski it returns `force_ask` for `jj op integrate`,
-`jj op restore`, `jj op revert`, and `jj git remote`. Both are wired as
+validator. `config/agent/hooks/jj-guard.py` is the shared guard for jj and git safety
+boundaries: it blocks `--ignore-immutable`, `jj op abandon`, `jj util gc`,
+literal `jj workspace add` destinations under dot-prefixed segments or inside
+a jj working tree, and unguarded `git push` force/deletion forms (`--force`,
+`-f`, `--delete`, `-d`, `--mirror`, `--prune`, `+ref`, `:ref`) across all three
+hosts (including global flags such as `jj -R`, `git -C`, and nested `sh -c`
+wrappers). It skips destinations with unexpanded shell variables such as
+`"$ws"`. With `--report-ask` in Antigravity/Jetski it returns `force_ask` for
+`jj git push`, non-destructive `git push` (including `--force-with-lease`),
+`jj op integrate`, `jj op restore`, `jj op revert`, and `jj git remote`,
+skipping `--help` and non-destructive `--dry-run`. Both are wired as
 PreToolUse hooks for Claude (`config/agent/claude/settings.json`), Codex
 (`config/agent/codex/hooks.json`), and Antigravity/Jetski (the plugin below).
 Both accept native Claude/Codex hook JSON on stdin; only
@@ -295,10 +298,12 @@ and [permission modes](https://code.claude.com/docs/en/permission-modes).
 
 The `autoMode` block tunes the Auto classifier only; it does not replace the
 sandbox or the deny/ask rules, which run before it. It keeps `"$defaults"` in
-each list it sets, records that this repository is public, and turns the
-shared no-push policy into a `hard_deny`: the default "Git Push Destination"
-exception would otherwise allow pushes, and the `Bash(jj git push*)` deny
-does not match spellings such as `git push` or `jj -R . git push`. Add
+each list it sets, records that this repository is public, turns unguarded
+force pushes and remote ref deletions into a `hard_deny`, and puts unrequested
+remote publishing into `soft_deny` so pushes require explicit user
+authorization in the conversation alongside `permissions.ask` rules on
+`Bash(git push*)` and `Bash(jj git push*)` (without denying
+`Bash(git push --force*)`, which would match `--force-with-lease`). Add
 trusted orgs, domains, or buckets only when a real block needs them; do not
 accept a `/auto-mode-setup` draft wholesale, since it rewrites `environment`
 without `"$defaults"`. Check the merged result with `claude auto-mode config`
@@ -350,9 +355,12 @@ the shared jj reversibility tiers run across Antigravity CLI, App, IDE, and
 Jetski via the `dotfiles-agent` plugin's `PreToolUse` hook
 (`jj-guard.py --report-ask`):
 
-- `deny`: `--ignore-immutable`, `jj git push`, `jj op abandon`, `jj util gc`.
-- `force_ask`: `jj op integrate`, `jj op restore`, `jj op revert`,
-  `jj git remote`.
+- `deny`: `--ignore-immutable`, `jj op abandon`, `jj util gc`, and unguarded
+  `git push` force/deletion (`--force`, `-f`, `--delete`, `-d`, `--mirror`,
+  `--prune`, `+ref`, `:ref`).
+- `force_ask`: `jj git push`, non-destructive `git push` (including
+  `--force-with-lease`), `jj op integrate`, `jj op restore`, `jj op revert`,
+  and `jj git remote` (`--help` and non-destructive `--dry-run` exempt).
 
 Tradeoff: user/workspace `PreToolUse` hooks in `hooks.json` fail open on
 execution errors (missing `python3`, timeout, crash) since CLI v1.5.25 and stop
@@ -385,9 +393,11 @@ Verified 2026-12-19 on macOS with `agy 1.6.0`:
   `~/.claude/.credentials.json`, `~/.cargo/credentials.toml`, `~/.netrc`,
   `~/.npmrc`); denying `read_file` implicitly denies `write_file` and covers
   both file tools and sandboxed commands (including `~/.cargo/credentials.toml`
-  inside the mounted `~/.cargo` directory). Keeping native `command(jj git push)`,
-  `command(jj op abandon)`, and `command(jj util gc)` denies adds fail-closed
-  defense-in-depth alongside the `dotfiles-agent` hook.
+  inside the mounted `~/.cargo` directory). Keeping native
+  `command(jj op abandon)` and `command(jj util gc)` denies adds fail-closed
+  defense-in-depth alongside the `dotfiles-agent` hook (remove any older
+  `command(jj git push)` deny so authorized pushes can reach the hook's
+  `force_ask` prompt).
 - **Outbound network allowlist**: `read_url(<domain>)` in `permissions.allow`
   compiles into the sandbox's outbound allowlist (covering subdomains) and
   pre-approves `read_url_content` for those domains without granting browser
@@ -421,7 +431,6 @@ jq --arg home "$HOME" --arg repo "$PWD" '
     "read_file(\($home)/.cargo/credentials.toml)",
     "read_file(\($home)/.netrc)",
     "read_file(\($home)/.npmrc)",
-    "command(jj git push)",
     "command(jj op abandon)",
     "command(jj util gc)"
   ]) |
@@ -591,11 +600,18 @@ profile grants workspace `.git` writes for colocated snapshots, commits, and
 `jj git fetch` over HTTPS, and keeps `.git/hooks` and `.git/config` read-only
 because a later unsandboxed Git run would execute them (Claude's sandbox
 protects the same paths). `.jj` is not a protected name and needs no grant.
-The remaining jj rules follow the
+The remaining jj and push rules follow the
 [shared VCS policy](../config/agent/global.md#version-control): the guidance
-decides when a request authorizes a recoverable step; repo-wide `jj op`
-rollbacks, workspace mutations, and remote configuration prompt;
-`jj op abandon`, `jj util gc`, and `jj git push` are forbidden. Only selected
+decides when a request authorizes a recoverable step or push; repo-wide
+`jj op` rollbacks, workspace mutations, remote configuration, `jj git push`,
+and `git push` prompt in `agent.rules`; `jj op abandon`, `jj util gc`, and
+unguarded `git push` force/deletion (via `jj-guard.py`) are forbidden. Host
+gaps vs Claude Code and Antigravity: `approvals_reviewer = "auto_review"`
+routes `prompt` rules to the AI reviewer rather than guaranteeing a human
+confirmation dialog (pass `-c 'approvals_reviewer="user"'` when human sign-off
+is required), and `my-default`'s `~/.ssh` deny blocks SSH pushes inside the
+sandbox (HTTPS via `gh auth git-credential` or native escalation is needed).
+Only selected
 GitHub CLI queries have shared allow rules. Keep authentication diagnostics
 and shell wrappers subject to native review. The Stop hook runs through
 its own declaration.

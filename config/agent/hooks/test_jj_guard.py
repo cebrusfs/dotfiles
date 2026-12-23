@@ -78,7 +78,7 @@ class BlocksIgnoreImmutable(unittest.TestCase):
     def test_nested_shell(self) -> None:
         for command in (
             "bash -c 'jj rebase --ignore-immutable -d main'",
-            "sh -lc 'jj git push --all'",
+            "sh -lc 'git push --force origin main'",
             "eval 'jj util gc --expire now'",
         ):
             with self.subTest(command=command):
@@ -95,20 +95,48 @@ class BlocksIgnoreImmutable(unittest.TestCase):
 
 
 class BlocksForbiddenSubcommands(unittest.TestCase):
-    def test_blocks_push_abandon_and_gc_including_global_flags(self) -> None:
+    def test_blocks_abandon_and_gc_including_global_flags(self) -> None:
         for command in (
-            "jj git push",
-            "jj git push --all",
-            "jj -R /tmp/repo git push --bookmark main",
-            "jj --config=ui.color=never --no-pager git push",
-            "/opt/homebrew/bin/jj git push",
             "jj op abandon old-op",
             "jj operation abandon ..old-op",
             "jj --repository /tmp/repo op abandon old-op",
             "jj util gc",
             "jj util gc --expire now",
             "env FOO=1 jj util gc",
-            "jj git remote list && jj git push",
+            "jj git remote list && jj op abandon old-op",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(check(command), 2)
+
+    def test_blocks_destructive_git_push(self) -> None:
+        for command in (
+            "git push --force",
+            "git push --force=true origin main",
+            "git push -f origin main",
+            "git push -uf origin main",
+            "git push -fu origin main",
+            "git push -ufo origin main",
+            "git push --delete origin old-branch",
+            "git push -d origin old-branch",
+            "git push -dv origin old-branch",
+            "git push --mirror origin",
+            "git push --prune origin",
+            "git push origin +main",
+            "git push origin +HEAD:main",
+            "git push origin +:",
+            "git push origin :old-branch",
+            "git push origin :refs/heads/old",
+            "git push --repo=origin +main",
+            "git push --repo=origin :old",
+            "git push -- +main",
+            "git push -- :old",
+            "git -C /tmp/repo push --force",
+            "git -c user.name=test push origin :old",
+            "/usr/bin/git push --force",
+            "git push --dry-run --force origin main",
+            "git push --force --help",
+            "git push origin feat && git push --force origin main",
+            "bash -c 'git push -f origin main'",
         ):
             with self.subTest(command=command):
                 self.assertEqual(check(command), 2)
@@ -117,6 +145,27 @@ class BlocksForbiddenSubcommands(unittest.TestCase):
 class PromptsReversibleGlobalAndRemoteSubcommands(unittest.TestCase):
     def test_ask_subcommands_only_emit_json_with_report_ask(self) -> None:
         for command in (
+            "jj git push",
+            "jj git push --all",
+            "jj -R /tmp/repo git push --bookmark main",
+            "jj --config=ui.color=never --no-pager git push",
+            "/opt/homebrew/bin/jj git push",
+            "sh -lc 'jj git push --all'",
+            "jj git push -b --dry-run",
+            "git push",
+            "git push origin main",
+            "git push --force-with-lease origin feat",
+            "git push --force-with-lease=feat:abc origin feat",
+            "git push --force-if-includes origin feat",
+            "git push --no-force origin feat",
+            "git push -u origin feat",
+            "git push -o force origin feat",
+            "git push -oforce origin feat",
+            "git push --push-option delete origin feat",
+            "git push origin main:feat",
+            "git push origin :",
+            "git -C /tmp/repo push origin feat",
+            "git push git@github.com:user/repo.git feat",
             "jj op integrate old-op",
             "jj operation restore abc123",
             "jj -R /tmp/repo op revert abc123",
@@ -138,11 +187,18 @@ class PromptsReversibleGlobalAndRemoteSubcommands(unittest.TestCase):
 
     def test_deny_beats_ask_in_compound_commands(self) -> None:
         code, out, err = invoke_main(
-            "jj git remote list && jj git push", ["--report-ask"]
+            "jj git push && jj op abandon old", ["--report-ask"]
         )
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
-        self.assertIn("jj git push", err)
+        self.assertIn("jj op abandon", err)
+
+        code, out, err = invoke_main(
+            "git push origin feat && git push --force origin main", ["--report-ask"]
+        )
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertIn("BLOCKED:", err)
 
 
 class GuidesWorkspaceAddDestinations(unittest.TestCase):
@@ -199,10 +255,19 @@ class AllowsSafeCommands(unittest.TestCase):
             "jj describe -m 'core: title'",
             "jj rebase --help",
             "jj git fetch",
+            "jj git push --dry-run",
             "jj git push --help",
             "jj op log -n 5",
             "jj op restore --help",
             "jj help git push",
+            "git push --dry-run origin main",
+            "git push -n origin main",
+            "git push -nv origin main",
+            "git push --help",
+            "git push -h",
+            "git help push",
+            "git pull",
+            "git fetch",
         ):
             with self.subTest(command=command):
                 self.assertEqual(check(command), 0)
@@ -228,8 +293,10 @@ class AllowsSafeCommands(unittest.TestCase):
             "rg -- --ignore-immutable config",
             "grep -r ignore-immutable docs/",
             "echo 'jj git push'",
+            "echo 'git push --force'",
             "rg 'jj op restore' config/agent",
             "git commit -m 'antigravity: enforce jj git push in hook'",
+            "git commit -m 'git push --force'",
         ):
             with self.subTest(command=command):
                 self.assertEqual(check(command), 0)
@@ -240,7 +307,7 @@ class AllowsSafeCommands(unittest.TestCase):
 
     def test_unparseable_command_with_flag_still_blocks(self) -> None:
         self.assertEqual(check("jj rebase --ignore-immutable -m 'unclosed"), 2)
-        self.assertEqual(check("jj git push -m 'unclosed"), 2)
+        self.assertEqual(check("git push --force 'unclosed"), 2)
 
 
 if __name__ == "__main__":

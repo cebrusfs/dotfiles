@@ -2,7 +2,6 @@
   "attribution": false,
   "permissions": {
     "deny": [
-      "Bash(jj git push*)",
       "Bash(jj op abandon*)",
       "Bash(jj util gc*)",
       "Read(~/.ssh/**)",
@@ -19,6 +18,8 @@
       "Read(~/Library/Preferences/.wrangler/**)"
     ],
     "ask": [
+      "Bash(git push*)",
+      "Bash(jj git push*)",
       "Bash(jj op integrate*)",
       "Bash(jj op restore*)",
       "Bash(jj op revert*)",
@@ -55,7 +56,11 @@
     ],
     "hard_deny": [
       "$defaults",
-      "Remote publishing: never create or update refs on any remote (git push, jj git push, or any equivalent route such as global flags, -C/-R paths, aliases, --config overrides, wrapper scripts, gh commands that push a branch or create a tag or release, or API calls that write refs or commits), even when the user asks; publishing is the user's job. Fetching, pulling, dry-run pushes, and read-only gh calls are fine"
+      "Destructive remote publishing: never run unguarded force pushes or delete remote branches or refs (git push --force, -f, --delete, -d, --mirror, --prune, +ref or :ref refspecs, or equivalent flags, aliases, or API calls), even when the user asks"
+    ],
+    "soft_deny": [
+      "$defaults",
+      "Remote publishing: creating or updating refs on any remote (git push, jj git push, or equivalent routes such as -C/-R paths, aliases, --config overrides, wrapper scripts, gh commands that push a branch or create a tag or release, or API calls that write refs or commits) unless the user explicitly authorized pushing in this conversation; fetching, pulling, dry-run pushes, and read-only gh calls are fine"
     ]
   },
   "model": "opus",
@@ -77,7 +82,7 @@
           {
             "type": "command",
             "command": "bash -c 'command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$HOME/.dotfiles/config/agent/hooks/jj-guard.py\"'",
-            "statusMessage": "Checking jj safety flags"
+            "statusMessage": "Checking jj and git safety flags"
           }
         ]
       },

@@ -68,7 +68,13 @@ class PreToolUse(AdapterTestCase):
         self.assertIn("--ignore-immutable", verdict["reason"])
 
     def test_real_jj_guard_enforces_deny_and_force_ask_tiers(self) -> None:
-        for command in ("jj git push --all", "jj op abandon old", "jj util gc"):
+        for command in (
+            "jj op abandon old",
+            "jj util gc",
+            "git push --force origin main",
+            "git push origin :old",
+            "git push origin +main",
+        ):
             with self.subTest(deny=command):
                 verdict = adapter.pre_tool_use(
                     tool_call(command, str(self.workspace)),
@@ -78,6 +84,9 @@ class PreToolUse(AdapterTestCase):
                 self.assertEqual(verdict["decision"], "deny")
 
         for command in (
+            "jj git push --all",
+            "git push origin feat",
+            "git push --force-with-lease origin feat",
             "jj op restore abc",
             "jj op revert abc",
             "jj op integrate abc",
@@ -91,6 +100,16 @@ class PreToolUse(AdapterTestCase):
                 )
                 self.assertEqual(verdict["decision"], "force_ask")
                 self.assertTrue(verdict["reason"])
+
+        for command in ("jj git push --dry-run", "git push --dry-run origin main"):
+            with self.subTest(allow=command):
+                self.assertIsNone(
+                    adapter.pre_tool_use(
+                        tool_call(command, str(self.workspace)),
+                        "jj-guard.py",
+                        ["--report-ask"],
+                    )
+                )
 
     def test_real_jj_guard_allows_routine_command(self) -> None:
         self.assertIsNone(
