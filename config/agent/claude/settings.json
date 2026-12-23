@@ -255,6 +255,7 @@
       "allowWrite": [
         "~/Library/Caches/mise",
         "~/Library/Caches/org.swift.swiftpm/manifests",
+        "~/.cache/gh",
         "~/.cache/uv",
         "~/.bun/install/cache",
         "~/Library/Caches/bun",
@@ -263,7 +264,9 @@
         "~/.local/share/uv",
         "~/.cargo",
         "~/.rustup",
-        "~/working/jj-workspaces"
+        "~/working/jj-workspaces",
+        "/private/var/folders/*/*/T/tmp.**",
+        "/private/var/folders/*/*/T/xcrun_db-*"
       ]
     },
     "network": {

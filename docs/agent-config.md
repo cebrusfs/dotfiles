@@ -252,9 +252,17 @@ does not approve commands in Auto mode. The classifier reviews routine
 commands that have no matching permission rule, usually without a human
 prompt. Protected-path checks still apply.
 
-The settings list tool cache/install directories explicitly, along with the
-GitHub, package, agent documentation and Antigravity hosts that Codex's
-[daily profile](#codex-permission-posture) also allows. New network
+The settings list tool cache/install directories explicitly (including
+`~/.cache/gh`, aligned with Codex `my-default` and the Antigravity baseline,
+so compound shell commands calling `gh` can write `gh run view --log` caches
+inside the sandbox), along with the GitHub, package, agent documentation and
+Antigravity hosts that Codex's [daily profile](#codex-permission-posture) also
+allows. `/private/var/folders/*/*/T/tmp.**` and
+`/private/var/folders/*/*/T/xcrun_db-*` are Claude-only `allowWrite`
+exceptions: Claude's sandbox rewrites `$TMPDIR` while BSD `mktemp` and Apple
+`xcrun` shims still target `DARWIN_USER_TEMP_DIR`, whereas Codex and
+Antigravity do not hit that restriction (and Antigravity only accepts literal
+paths). New network
 destinations follow Claude's native Auto per-command host review. Writes
 outside the allowed directories can use the native unsandboxed retry,
 reviewed by the Auto classifier. Keep `allowUnsandboxedCommands = true`; do
@@ -439,6 +447,7 @@ jq --arg home "$HOME" --arg repo "$PWD" '
     "read_file(\($repo)/config/mise)",
     "write_file(\($home)/.local/share/mise)",
     "write_file(\($home)/.local/state/mise/packslip)",
+    "write_file(\($home)/.cache/gh)",
     "write_file(\($home)/Library/Caches/org.swift.swiftpm/manifests)",
     "write_file(\($home)/working/jj-workspaces)",
     "read_url(cerberus.fish)",
