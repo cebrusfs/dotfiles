@@ -11,7 +11,7 @@ VALIDATOR = "validate-commit-message.py"
 
 class AdapterTests(unittest.TestCase):
     def test_global_adapters_register_the_validator_once(self) -> None:
-        direct = f"$HOME/.dotfiles/config/agent/hooks/{VALIDATOR}"
+        direct = f"$HOME/.agents/hooks/{VALIDATOR}"
         bridge = f"../../hooks/antigravity-hook.py pre-tool-use {VALIDATOR}"
         adapters = (
             ("claude/settings.json", "Bash", direct),

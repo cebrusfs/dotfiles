@@ -52,7 +52,7 @@
   "autoMode": {
     "environment": [
       "$defaults",
-      "Repository visibility: the dotfiles checkout at ~/.dotfiles (github.com/cebrusfs/dotfiles) is public"
+      "Repository visibility: the dotfiles repository (github.com/cebrusfs/dotfiles) is public"
     ],
     "hard_deny": [
       "$defaults",
@@ -76,12 +76,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$HOME/.dotfiles/config/agent/hooks/validate-commit-message.py\"'",
+            "command": "bash -c 'command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$HOME/.agents/hooks/validate-commit-message.py\"'",
             "statusMessage": "Checking commit message"
           },
           {
             "type": "command",
-            "command": "bash -c 'command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$HOME/.dotfiles/config/agent/hooks/jj-guard.py\"'",
+            "command": "bash -c 'command -v python3 >/dev/null 2>&1 || exit 0; exec python3 \"$HOME/.agents/hooks/jj-guard.py\"'",
             "statusMessage": "Checking jj and git safety flags"
           }
         ]
@@ -100,7 +100,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.dotfiles/config/agent/hooks/commit-nudge.sh\""
+            "command": "\"$HOME/.agents/hooks/commit-nudge.sh\""
           }
         ]
       },
@@ -118,7 +118,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.dotfiles/config/agent/hooks/jj-workspace-create.sh\""
+            "command": "\"$HOME/.agents/hooks/jj-workspace-create.sh\""
           }
         ]
       }
@@ -128,7 +128,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$HOME/.dotfiles/config/agent/hooks/jj-workspace-remove.sh\""
+            "command": "\"$HOME/.agents/hooks/jj-workspace-remove.sh\""
           }
         ]
       }
