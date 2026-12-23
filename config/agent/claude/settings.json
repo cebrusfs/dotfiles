@@ -14,8 +14,7 @@
       "Read(~/.netrc)",
       "Read(~/.npmrc)",
       "Read(~/.gemini/oauth_creds.json)",
-      "Read(~/.docker/config.json)",
-      "Read(~/Library/Preferences/.wrangler/**)"
+      "Read(~/.docker/config.json)"
     ],
     "ask": [
       "Bash(git push*)",
@@ -341,10 +340,6 @@
         },
         {
           "path": "~/.docker/config.json",
-          "mode": "deny"
-        },
-        {
-          "path": "~/Library/Preferences/.wrangler",
           "mode": "deny"
         }
       ],
