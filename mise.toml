@@ -171,6 +171,23 @@ if [ -n "$stale" ]; then
 fi
 '''
 
+[tasks."test:antigravity-settings"]
+description = "Test Antigravity CLI settings baseline sync and local-state preservation"
+env = { PYTHONDONTWRITEBYTECODE = "1" }
+run = "python3 -m unittest discover -s config/agent/antigravity -p 'test_*.py'"
+
+[tasks."sync:antigravity"]
+description = "Union-merge portable Antigravity CLI permissions into settings.json"
+run = "python3 config/agent/antigravity/sync-settings.py --apply --if-present"
+
+[tasks."sync:antigravity:preview"]
+description = "Preview portable Antigravity CLI settings changes without writing"
+run = "python3 config/agent/antigravity/sync-settings.py --if-present"
+
+[tasks."sync:antigravity:check"]
+description = "Check Antigravity CLI settings baseline for drift without writing"
+run = "python3 config/agent/antigravity/sync-settings.py --check --if-present"
+
 [tasks."test:claude-desktop-config"]
 description = "Test Claude Desktop config merge and local-state preservation"
 env = { PYTHONDONTWRITEBYTECODE = "1" }
@@ -209,7 +226,7 @@ run = "uv run --no-project --managed-python --python cpython python config/agent
 
 [tasks."lint"]
 description = "Run all linters"
-depends = ["lint:bash", "lint:zsh", "lint:github-actions", "lint:json", "lint:yaml", "lint:dotbot", "lint:nvim", "lint:agent-budget", "test:hooks", "test:claude-desktop-config", "test:codex-config"]
+depends = ["lint:bash", "lint:zsh", "lint:github-actions", "lint:json", "lint:yaml", "lint:dotbot", "lint:nvim", "lint:agent-budget", "test:hooks", "test:antigravity-settings", "test:claude-desktop-config", "test:codex-config"]
 
 [tasks."fmt"]
 description = "Run all formatters"

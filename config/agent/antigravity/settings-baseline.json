@@ -1,0 +1,56 @@
+{
+  "deny": {
+    "common": [
+      "read_file(<HOME>/.ssh)",
+      "read_file(<HOME>/.aws)",
+      "read_file(<HOME>/.oci)",
+      "read_file(<HOME>/.kube)",
+      "read_file(<HOME>/.codex/auth.json)",
+      "read_file(<HOME>/.claude/.credentials.json)",
+      "read_file(<HOME>/.cargo/credentials.toml)",
+      "read_file(<HOME>/.netrc)",
+      "read_file(<HOME>/.npmrc)",
+      "command(jj op abandon)",
+      "command(jj util gc)"
+    ]
+  },
+  "allow": {
+    "common": [
+      "read_file(<HOME>/.config/mise)",
+      "read_file(<REPO>/config/mise)",
+      "write_file(<HOME>/.local/share/mise)",
+      "write_file(<HOME>/.local/state/mise/packslip)",
+      "write_file(<HOME>/.cache/gh)",
+      "write_file(<HOME>/working/jj-workspaces)",
+      "read_url(cerberus.fish)",
+      "read_url(github.com)",
+      "read_url(githubusercontent.com)",
+      "read_url(pypi.org)",
+      "read_url(pythonhosted.org)",
+      "read_url(npmjs.org)",
+      "read_url(nodejs.org)",
+      "read_url(bun.sh)",
+      "read_url(mise.jdx.dev)",
+      "read_url(mise-versions.jdx.dev)",
+      "read_url(crates.io)",
+      "read_url(rustup.rs)",
+      "read_url(rust-lang.org)"
+    ],
+    "darwin": [
+      "write_file(<HOME>/Library/Caches/org.swift.swiftpm/manifests)"
+    ],
+    "linux": [
+      "write_file(<HOME>/.cache/mise)",
+      "write_file(<HOME>/.cache/uv)",
+      "write_file(<HOME>/.local/share/uv)",
+      "write_file(<HOME>/.bun/install/cache)",
+      "write_file(<HOME>/.cargo)",
+      "write_file(<HOME>/.rustup)"
+    ]
+  },
+  "retire": {
+    "deny": [
+      "command(jj git push)"
+    ]
+  }
+}

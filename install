@@ -162,6 +162,7 @@ function main() {
     dev_tools_main
     apply_codex_config
     apply_claude_desktop_config
+    apply_antigravity_settings
 
     print_stage "Phase 4: Install Vim/Neovim plugins"
     vim_plugins_main

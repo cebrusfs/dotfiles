@@ -30,6 +30,17 @@ function warn() {
     printf "%b[WARN] %s%b\n" "${COLOR}" "${1}" "${NO_COLOR}" >&2
 }
 
+function apply_antigravity_settings() {
+    log "Sync Antigravity CLI settings"
+    if check_command python3; then
+        python3 config/agent/antigravity/sync-settings.py --apply --if-present
+    elif check_command uv; then
+        uv run --quiet --no-project --managed-python --python cpython python config/agent/antigravity/sync-settings.py --apply --if-present
+    else
+        error "python3 or uv is required to sync Antigravity CLI settings"
+    fi
+}
+
 function apply_claude_desktop_config() {
     log "Sync Claude Desktop config"
     if check_command python3; then

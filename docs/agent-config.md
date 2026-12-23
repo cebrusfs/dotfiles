@@ -189,6 +189,8 @@ wrappers). It skips destinations with unexpanded shell variables such as
 skipping `--help` and non-destructive `--dry-run`. Both are wired as
 PreToolUse hooks for Claude (`config/agent/claude/settings.json`), Codex
 (`config/agent/codex/hooks.json`), and Antigravity/Jetski (the plugin below).
+Dotbot links `~/.agents/hooks` to `config/agent/hooks`, so the Claude and Codex
+adapters do not assume the checkout lives at `~/.dotfiles`.
 Both accept native Claude/Codex hook JSON on stdin; only
 `validate-commit-message.py` additionally supports `AGENT_COMMIT_COMMAND` for
 project wrapper scripts that already extracted a shell command from hook JSON.
@@ -255,9 +257,11 @@ prompt. Protected-path checks still apply.
 The settings list tool cache/install directories explicitly (including
 `~/.cache/gh`, aligned with Codex `my-default` and the Antigravity baseline,
 so compound shell commands calling `gh` can write `gh run view --log` caches
-inside the sandbox), along with the GitHub, package, agent documentation and
-Antigravity hosts that Codex's [daily profile](#codex-permission-posture) also
-allows. `/private/var/folders/*/*/T/tmp.**` and
+inside the sandbox, and `~/.cache/mise` for Linux alongside macOS
+`~/Library/Caches/mise`, with dotbot pre-creating the shared cache/data
+directories for Linux `bubblewrap`), along with the GitHub, package, agent
+documentation and Antigravity hosts that Codex's
+[daily profile](#codex-permission-posture) also allows. `/private/var/folders/*/*/T/tmp.**` and
 `/private/var/folders/*/*/T/xcrun_db-*` are Claude-only `allowWrite`
 exceptions: Claude's sandbox rewrites `$TMPDIR` while BSD `mktemp` and Apple
 `xcrun` shims still target `DARWIN_USER_TEMP_DIR`, whereas Codex and
@@ -349,8 +353,13 @@ merging, local-state preservation, idempotency, and malformed-JSON safety.
 
 Antigravity CLI (`~/.gemini/antigravity-cli/settings.json`), Jetski CLI
 (`~/.gemini/jetski/cli/settings.json`), and Antigravity App
-(`~/.gemini/config/config.json`) stay client-owned — no dotfiles symlink or
-config sync script manages them. Antigravity CLI writes runtime and personal
+(`~/.gemini/config/config.json`) stay client-owned (never symlinked).
+`config/agent/antigravity/sync-settings.py` union-merges only the portable
+`permissions.allow` and `permissions.deny` baseline from
+`config/agent/antigravity/settings-baseline.json` (and removes retired managed
+rules such as the older `command(jj git push)` deny) without overwriting local
+`/config`, `/permissions`, `trustedWorkspaces`, `model`, `gcp`, or
+`permissions.ask`. Antigravity CLI writes runtime and personal
 state (`trustedWorkspaces`, `model`, `gcp`, `/config` UI preferences, and
 `/permissions` allows) directly into `settings.json` (and writes through
 symlinks since CLI v1.5.32), while telemetry (`Enable Telemetry` in `/config`)
@@ -418,54 +427,22 @@ Verified 2026-12-19 on macOS with `agy 1.6.0`:
   colocated `jj` writes inside this dotfiles checkout still require unsandboxed
   execution.
 
-To union-merge this baseline into a new machine's local
-`~/.gemini/antigravity-cli/settings.json` without clobbering local `/config` or
-`/permissions` state (run from the dotfiles checkout):
+Use the task runner to preview, check, or apply the baseline with `$HOME`, the
+actual dotfiles checkout path, and OS-specific cache directories expanded
+automatically (all tasks pass `--if-present`, so hosts without `agy` skip
+cleanly; `./install` and `./update` run the same sync):
 
 ```bash
-cfg="$HOME/.gemini/antigravity-cli/settings.json"
-[ -f "$cfg" ] || printf '{}\n' >"$cfg"
-cp -p "$cfg" "${cfg}.$(date +%Y%m%d-%H%M%S).bak"
-tmp="$(mktemp "${TMPDIR:-/tmp}/agy-settings.XXXXXX")"
-jq --arg home "$HOME" --arg repo "$PWD" '
-  def uniq_union($add): ((. // []) + $add) | reduce .[] as $x ([]; if index($x) then . else . + [$x] end);
-  .permissions.deny |= uniq_union([
-    "read_file(\($home)/.ssh)",
-    "read_file(\($home)/.aws)",
-    "read_file(\($home)/.oci)",
-    "read_file(\($home)/.kube)",
-    "read_file(\($home)/.codex/auth.json)",
-    "read_file(\($home)/.claude/.credentials.json)",
-    "read_file(\($home)/.cargo/credentials.toml)",
-    "read_file(\($home)/.netrc)",
-    "read_file(\($home)/.npmrc)",
-    "command(jj op abandon)",
-    "command(jj util gc)"
-  ]) |
-  .permissions.allow |= uniq_union([
-    "read_file(\($home)/.config/mise)",
-    "read_file(\($repo)/config/mise)",
-    "write_file(\($home)/.local/share/mise)",
-    "write_file(\($home)/.local/state/mise/packslip)",
-    "write_file(\($home)/.cache/gh)",
-    "write_file(\($home)/Library/Caches/org.swift.swiftpm/manifests)",
-    "write_file(\($home)/working/jj-workspaces)",
-    "read_url(cerberus.fish)",
-    "read_url(github.com)",
-    "read_url(githubusercontent.com)",
-    "read_url(pypi.org)",
-    "read_url(pythonhosted.org)",
-    "read_url(npmjs.org)",
-    "read_url(nodejs.org)",
-    "read_url(bun.sh)",
-    "read_url(mise.jdx.dev)",
-    "read_url(mise-versions.jdx.dev)",
-    "read_url(crates.io)",
-    "read_url(rustup.rs)",
-    "read_url(rust-lang.org)"
-  ])
-' "$cfg" >"$tmp" && chmod 600 "$tmp" && mv "$tmp" "$cfg"
+mise run sync:antigravity:preview  # Diff only; no writes or backups.
+mise run sync:antigravity:check    # No writes; exit 1 means managed rules differ.
+mise run sync:antigravity          # Atomic union-merge with a timestamped local backup.
 ```
+
+`mise run test:antigravity-settings` (included in `mise run check`) verifies
+placeholder expansion, Darwin/Linux differences, union-merge and retire logic,
+idempotency, and malformed-JSON safety. Linux `agy` default sandbox mounts are
+still unverified on a Linux host; adjust the `linux` lists in
+`settings-baseline.json` once checked on Debian / Linux VM.
 
 ## Codex Config Template
 

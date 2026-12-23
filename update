@@ -58,6 +58,7 @@ function main() {
     update_submodule
     apply_codex_config
     apply_claude_desktop_config
+    apply_antigravity_settings
 
     # Remove fzf configs
     rm -f ~/.fzf.bash ~/.fzf.zsh
@@ -69,6 +70,7 @@ function main() {
     update_dev_tools
     apply_codex_config
     apply_claude_desktop_config
+    apply_antigravity_settings
 
     # shellcheck disable=SC2119
     popd >/dev/null
