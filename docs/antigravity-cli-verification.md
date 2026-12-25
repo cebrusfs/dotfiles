@@ -14,7 +14,7 @@ workspaces on macOS.
 | `--output-format` | Print output: `text` (default), `json`, `stream-json`. |
 | `--input-format` | Print input: `text` (default), `stream-json` (one NDJSON turn per stdin line; requires `--output-format stream-json`). |
 | `--json-schema` | Schema string or file path enforcing structured output; adds parsed `structured_output` and `json_schema` fields to the `json` result (and final `result` event in `stream-json`). |
-| `--print-timeout` | Print-mode time limit; default `0s` (wait until completion). |
+| `--print-timeout` | Print-mode time limit per turn; default `0s` (wait until completion). Idle time between `stream-json` turns does not count (`1.6.4`). |
 | `--continue`, `-c`, `--conversation`, `-r`, `--resume` | `--continue` / `-c` continues the latest conversation; `--conversation` / `-r` / `--resume` resumes a specific ID. |
 | `--sandbox` | Enable OS terminal sandbox (Seatbelt on macOS, namespaces on Linux) for this session. |
 | `--mode` | Execution mode: `accept-edits`, `auto`, `plan`. |
@@ -113,9 +113,30 @@ over, a `read_file` deny on a harmless file blocked both the file tool and
   `--mode`, `--sandbox`, `--model`, and `AGENT_DELEGATE_WORKER=1` on every
   resume call.
 
+#### Messages during a run
+
+Checked 2026-12-26 with `agy 1.6.4` and Gemini Neon and Helium, in print mode
+with `stream-json` input unless noted. The task read eight files, one per step.
+
+| Action during a turn | Result |
+|---|---|
+| Append a user message to stdin | Queued until the turn ended, also with `queuedMessages` set to `send-immediately`. It then ran as a new turn in the same process. |
+| Add a line to a file the brief says to reread at milestones | Followed at the next milestone. No grant was needed to read it outside the workspace. |
+| Stop the job, then resume by ID with a new instruction | The new turn knew the files already read and read no more. |
+| ACP: send a second `session/prompt` | Steered the turn after the current tool step. The first request returned `end_turn` at once. |
+| ACP: `session/cancel`, then a new prompt | The first request returned `cancelled`. The new prompt kept the context. |
+
+Text arrives in fragments, so a marked line can span several `step_update`
+events. Inside Claude Code's Bash sandbox shell tools failed because `agy`
+could not create a PTY.
+
 ### 4. Interruption, recovery, and cleanup
 
-- **`--print-timeout`**: Exited with code `3`, emitted a `result` object with
+- **`--print-timeout`** (`1.6.4`, `stream-json` input, 2026-12-26): The turn
+  ended with a partial response, `status: "SUCCESS"` and
+  `finished_reason: "print_timeout"`. The process stayed open for the next
+  message.
+- **`--print-timeout`** (`1.6.0`): Exited with code `3`, emitted a `result` object with
   `status: "ERROR"` and `finished_reason: "print_timeout"`, and logged
   `AGY_ERROR: {"status":"DEADLINE_EXCEEDED","retryable":false,"reason":"print_timeout",...}`
   to stderr. The timed-out conversation remained saved and resumed cleanly via

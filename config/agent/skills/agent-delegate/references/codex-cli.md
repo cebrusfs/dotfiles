@@ -11,6 +11,14 @@ Set `repo` to the trusted, verified workspace. Confirm the synced
 is available before relying on its read denies. Put the
 [worker brief](../SKILL.md#handoff) in `$dir/brief.md`. Use absolute paths.
 
+For a fresh native subagent, set `fork_turns` to `"none"` and supply both
+`model` and `reasoning_effort`. A full fork inherits the lead's model and
+accepts neither override. Fork only when shared history is necessary, in
+scope and compatible with the worker's model, tools and budget.
+
+As lead, start new sessions on Sol medium while Codex quota is short, and
+keep Astra threads concise to avoid long-context surcharges.
+
 ### Read-only review
 
 ```bash
@@ -98,7 +106,8 @@ For an in-scope follow-up, take `thread_id` from the original
 `-` with `"${thread_id:?missing worker ID}" -`. Avoid `--last`. Keep `repo`,
 the explicit settings, model and `AGENT_DELEGATE_WORKER=1` prefix. It skips
 the optional commit reminder for this invocation only. Use a new `dir` for
-the follow-up brief and outputs.
+the follow-up brief and outputs. A stopped run also keeps its context
+(0.180.0, 2026-12-26).
 
 Verified 2026-12-14 on macOS with Claude Code 2.1.346 and Codex CLI 0.177.4:
 launch and resume on an isolated jj workspace. Writes to a control file and

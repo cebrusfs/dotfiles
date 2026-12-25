@@ -14,9 +14,11 @@ endpoints and separately billed projects. If the host blocks a check, use
 its native review for that command without the brief. If access or billing
 remains uncertain, follow [Routes](../SKILL.md#routes).
 
-Set `model` per [Model selection](../SKILL.md#model-selection). If the
-selected model supports adjustable effort and the slug lacks a tier,
-add `--effort` with a supported level.
+Set `model` per [Model selection](../SKILL.md#model-selection). Choose a
+concrete slug from `agy models`, including the effort tier when listed, and
+pass `--model` on launch and every resume. If the selected model supports
+adjustable effort and the slug lacks a tier, add `--effort` with a supported
+level.
 
 ## Self-contained review
 
@@ -57,8 +59,9 @@ cd "${workdir:?set the worker directory}" &&
 ### Report and resume
 
 Require exit zero, the requested model and a successful final result for
-the same conversation. Check stderr. Tool denials can still produce exit
-zero and `SUCCESS`.
+the same conversation. Check stderr. Tool denials and a turn cut off by
+`--print-timeout` can still produce exit zero and `SUCCESS`. Set that limit
+above the longest turn you expect.
 
 ```bash
 jq -ne --arg model "${model:?select a worker model}" '
@@ -67,9 +70,16 @@ jq -ne --arg model "${model:?select a worker model}" '
     last(inputs) | select(.event == "result") | .result |
     select((.conversation_id | strings | length > 0) and
         .conversation_id == $start.conversation_id and
-        .status == "SUCCESS" and (.denied_actions // [] | length) == 0 and
+        .status == "SUCCESS" and .finished_reason == null and
+        (.denied_actions // [] | length) == 0 and
         (.response | strings | test("\\S"))) |
     {conversation_id, response}' "$dir/events.jsonl"
+```
+
+A stopped job fails this check but still names its conversation:
+
+```bash
+jq -nr 'first(inputs | select(.event == "init")).conversation_id' "$dir/events.jsonl"
 ```
 
 For an in-scope follow-up, add `--conversation "${conversation_id:?missing ID}"`
@@ -164,6 +174,9 @@ matching response and handle notifications between replies.
    requests and reject tool use. Do not assume ACP honors print settings.
    Collect `agent_message_chunk` text for this session, check for model
    changes and require a nonempty reply and `stopReason: end_turn`.
+   To correct a running turn, send another `session/prompt` without waiting.
+   The first request then ends early with `end_turn`. Keep only text that
+   follows that reply and wait for the second one (`agy 1.6.4`, 2026-12-26).
 4. Close stdin on every path and wait for exit. Require exit zero.
    In the 2026-12-19 test, a fresh process recalled a random marker
    omitted from the follow-up and `agy server status` remained `inactive`.

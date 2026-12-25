@@ -98,6 +98,12 @@ description = "Run unit tests for agent hooks"
 env = { PYTHONDONTWRITEBYTECODE = "1" }
 run = "python3 -m unittest discover -s config/agent/hooks -p 'test_*.py'"
 
+[tasks."test:delegate-batch"]
+description = "Run unit tests for agent-delegate batch runner"
+# PYTHONDONTWRITEBYTECODE keeps the run from littering __pycache__ into the repo.
+env = { PYTHONDONTWRITEBYTECODE = "1" }
+run = "python3 -m unittest discover -s config/agent/skills/agent-delegate/scripts -p 'test_*.py'"
+
 # Always-loaded text is paid for on every turn, so it has a strict ceiling: about
 # 200 lines, the per-file target in https://code.claude.com/docs/en/memory. When
 # it is reached, trim or move text into a skill before raising it.
@@ -211,7 +217,7 @@ run = "uv run --no-project --managed-python --python cpython python config/agent
 
 [tasks."lint"]
 description = "Run all linters"
-depends = ["lint:bash", "lint:zsh", "lint:github-actions", "lint:json", "lint:yaml", "lint:dotbot", "lint:nvim", "lint:agent-budget", "test:hooks", "test:antigravity-settings", "test:codex-config"]
+depends = ["lint:bash", "lint:zsh", "lint:github-actions", "lint:json", "lint:yaml", "lint:dotbot", "lint:nvim", "lint:agent-budget", "test:hooks", "test:delegate-batch", "test:antigravity-settings", "test:codex-config"]
 
 [tasks."fmt"]
 description = "Run all formatters"
