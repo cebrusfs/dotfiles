@@ -218,8 +218,16 @@ messages, feed the message through stdin or a temporary message file under
 `$TMPDIR` instead of relying on shell escape syntax.
 
 `config/agent/hooks/plan-headroom.py` injects a compact one-line subscription
-headroom note at the tail of the current turn so earlier prompt cache prefixes
-remain intact. It uses a non-blocking stale-while-revalidate cache under
+quota note at the tail of the current turn so earlier prompt cache prefixes
+remain intact. For each plan, the line gives the weekly percentage left, the
+time until it resets and the short-window percentage when that window is
+active. `[lead]` marks the plan that pays for the conversation. When quota use
+looks uneven, the line ends with one question that names no plan: could another
+capable owner take the next stretch of work? It needs another available plan,
+and either the lead plan is being used faster than its week is passing or
+another plan is well ahead of it on that measure.
+
+The hook uses a non-blocking stale-while-revalidate cache under
 `$XDG_STATE_HOME/agent-hooks/plan-headroom/` (`cache.json`, mode `0600`, no
 emails or account IDs) and spawns a detached `--refresh` process guarded by a
 lockfile when the cache is missing or past its 15-minute TTL. The refresh runs

@@ -5,7 +5,7 @@ Hook mode (`plan-headroom.py [--lead <claude|codex|agy>]`):
   Reads a JSON payload from stdin, reads the local cache (never blocks on network
   or subprocess probes), spawns a detached `--refresh` process when the cache is
   missing or stale, and emits a compact one-line `UserPromptSubmit`
-  `additionalContext` note on the first turn of a session or when headroom
+  `additionalContext` note on the first turn of a session or when quota
   changes meaningfully.
 
 Refresh mode (`plan-headroom.py --refresh`):
@@ -50,6 +50,10 @@ LEAD_TO_PLAN = {
     "agy": "agy-gemini",
 }
 PLAN_ORDER = ("claude", "agy-gemini", "agy-3p", "codex")
+UNEVEN_CUE = (
+    "Quota use looks uneven. Could another capable owner take the next stretch "
+    "of work? See agent-delegate."
+)
 STALE_TEXT_RE = re.compile(r"last-known|cached|stale", re.IGNORECASE)
 
 
@@ -571,10 +575,18 @@ def _format_age(age_secs: float) -> str:
     return f"{int(age_secs // 3600)}h"
 
 
-def _format_reset_date(resets_at: float | None) -> str | None:
+def _format_reset_in(resets_at: float | None, now: float) -> str:
+    """Return the `, resets in ...` part for a future reset, or nothing."""
     if resets_at is None:
-        return None
-    return datetime.fromtimestamp(resets_at).strftime("%m-%d")
+        return ""
+    secs = resets_at - now
+    if secs < 3600:
+        span = "<1h"
+    elif secs < 48 * 3600:
+        span = f"{int(secs / 3600 + 0.5)}h"
+    else:
+        span = f"{int(secs / 86400 + 0.5)}d"
+    return f", resets in {span}"
 
 
 def evaluate_cache(
@@ -593,7 +605,8 @@ def evaluate_cache(
     segments: list[str] = []
     weekly_snapshot: dict[str, int] = {}
     headrooms: dict[str, int | None] = {}
-    eligible: dict[str, int] = {}
+    available_plans: set[str] = set()
+    lead_key = LEAD_TO_PLAN.get(lead, lead)
 
     for key in PLAN_ORDER:
         entry = plans.get(key)
@@ -612,8 +625,9 @@ def evaluate_cache(
             continue
         resets_at = weekly.get("resets_at")
         resets_num = float(resets_at) if isinstance(resets_at, (int, float)) else None
+        label = f"{key} [lead]" if key == lead_key else key
         if resets_num is not None and resets_num <= now:
-            segments.append(f"{key} 7d ? (reset)")
+            segments.append(f"{label} just reset")
             continue
 
         rem_int = int(round(float(rem)))
@@ -633,69 +647,43 @@ def evaluate_cache(
         short_exhausted = short_active and float(short["remaining_pct"]) <= 0
         available = bool(entry.get("available", True)) and rem_int > 0 and not short_exhausted
 
-        hr = compute_headroom(weekly, now)
-        headrooms[key] = hr
+        headrooms[key] = compute_headroom(weekly, now)
+        if available:
+            available_plans.add(key)
 
-        if not available and rem_int <= 0:
-            rdate = _format_reset_date(resets_num)
-            reset_note = f", resets {rdate}" if rdate else ""
-            segments.append(f"{key} 7d 0% (exhausted{reset_note})")
+        reset_note = _format_reset_in(resets_num, now)
+        if rem_int <= 0:
+            segments.append(f"{label} exhausted{reset_note}")
         else:
-            hr_note = f" ({hr:+d})" if hr is not None else ""
             short_note = (
-                f" 5h {int(round(float(short['remaining_pct'])))}%"
+                f", 5h {int(round(float(short['remaining_pct'])))}%"
                 if short_active
                 else ""
             )
-            segments.append(f"{key} 7d {rem_int}%{hr_note}{short_note}")
-            if available and hr is not None:
-                eligible[key] = hr
+            segments.append(f"{label} {rem_int}% left{reset_note}{short_note}")
 
     if not segments:
         return None
 
-    lead_key = LEAD_TO_PLAN.get(lead, lead)
+    # Headroom (quota left minus window left) only decides whether to cue.
     lead_hr = headrooms.get(lead_key)
-    others = {k: v for k, v in eligible.items() if k != lead_key}
-    best_name: str | None = None
-    best_hr: int | None = None
-    if others:
-        best_name = max(others, key=lambda k: others[k])
-        best_hr = others[best_name]
-
-    offload = False
-    cue = ""
-    if lead_hr is not None and lead_hr < 0:
-        offload = True
-        if best_name is not None and best_hr is not None:
-            cue = (
-                f" Offload cue: {lead_key} headroom is negative ({lead_hr:+d}pt), "
-                f"{best_name} has {best_hr:+d}pt; for substantive edits, debugging, "
-                "research or review, read agent-delegate before working inline or "
-                "spawning same-plan sessions."
-            )
-        else:
-            cue = (
-                f" Offload cue: {lead_key} headroom is negative ({lead_hr:+d}pt); "
-                "read agent-delegate before substantive edits, debugging, research "
-                "or review."
-            )
-    elif (
+    others = available_plans - {lead_key}
+    offload = (
         lead_hr is not None
-        and best_name is not None
-        and best_hr is not None
-        and (best_hr - lead_hr) >= OFFLOAD_DELTA_PT
-    ):
-        offload = True
-        delta = best_hr - lead_hr
-        cue = (
-            f" Offload cue: {best_name} leads {lead_key} by +{delta}pt; "
-            "for substantive edits, debugging, research or review, read "
-            "agent-delegate before working inline or spawning same-plan sessions."
+        and bool(others)
+        and (
+            lead_hr < 0
+            or any(
+                headrooms[key] is not None
+                and headrooms[key] - lead_hr >= OFFLOAD_DELTA_PT
+                for key in others
+            )
         )
+    )
+    cue = f" {UNEVEN_CUE}" if offload else ""
 
     age = _format_age(max(0.0, now - float(cache_fetched)))
-    line = f"Plan headroom ({age} ago): " + " | ".join(segments) + "." + cue
+    line = f"Quota ({age} ago): " + " | ".join(segments) + "." + cue
     return line, offload, weekly_snapshot
 
 

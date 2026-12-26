@@ -198,44 +198,122 @@ class ParsersTests(unittest.TestCase):
         self.assertTrue(parsed["agy-gemini"]["available"])
 
 
-class HeadroomEvaluationTests(unittest.TestCase):
-    def test_offload_cue_and_exhausted_codex_and_past_reset(self) -> None:
-        now = 1_800_000_000.0
-        cache = make_cache(
-            now,
-            {
-                "claude": make_plan(now, weekly_rem=40.0, window_left_frac=0.5),  # -10
-                "agy-gemini": make_plan(now, weekly_rem=70.0, window_left_frac=0.5),  # +20
-                "agy-3p": make_plan(now, weekly_rem=50.0, window_left_frac=-0.1),  # past reset
-                "codex": make_plan(
-                    now, weekly_rem=0.0, window_left_frac=0.4, available=False
-                ),
-            },
-        )
-        result = mod.evaluate_cache(cache, "claude", now, max_stale=3600)
-        assert result is not None
-        line, offload, snapshot = result
-        self.assertTrue(offload)
-        self.assertIn("agy-gemini", line)
-        self.assertIn("claude headroom is negative (-10pt)", line)
-        self.assertIn("codex 7d 0% (exhausted", line)
-        self.assertIn("agy-3p 7d ? (reset)", line)
-        self.assertNotIn("agy-3p", snapshot)
+class QuotaEvaluationTests(unittest.TestCase):
+    NOW = 1_800_000_000.0
 
-    def test_delta_offload_cue_when_other_plan_leads_by_20(self) -> None:
-        now = 1_800_000_000.0
+    def evaluate(self, plans: dict, lead: str) -> tuple[str, bool]:
+        result = mod.evaluate_cache(
+            make_cache(self.NOW, plans), lead, self.NOW, max_stale=3600
+        )
+        assert result is not None
+        line, cued, _ = result
+        self.assertEqual(cued, line.endswith(" " + mod.UNEVEN_CUE))
+        self.assertEqual(cued, "Quota use" in line)
+        return line, cued
+
+    def plan(self, rem: float, **kwargs) -> dict:
+        return make_plan(self.NOW, rem, 0.5, **kwargs)
+
+    def test_line_format(self) -> None:
+        now = self.NOW
+        claude = self.plan(54.0)
+        claude["weekly"]["resets_at"] = now + 22 * HOUR
+        gemini = self.plan(98.0, short_rem=98.0)
+        gemini["weekly"]["resets_at"] = now + 6 * 86400
+        third = self.plan(40.0, short_rem=None)
+        third["weekly"]["resets_at"] = None
+        codex = self.plan(0.0, available=False)
+        codex["weekly"]["resets_at"] = now + 3 * HOUR
         cache = make_cache(
-            now,
-            {
-                "claude": make_plan(now, weekly_rem=55.0, window_left_frac=0.5),  # +5
-                "agy-gemini": make_plan(now, weekly_rem=75.0, window_left_frac=0.5),  # +25
-            },
+            now - 180,
+            {"claude": claude, "agy-gemini": gemini, "agy-3p": third, "codex": codex},
         )
         result = mod.evaluate_cache(cache, "claude", now, max_stale=3600)
         assert result is not None
-        line, offload, _ = result
-        self.assertTrue(offload)
-        self.assertIn("agy-gemini leads claude by +20pt", line)
+        self.assertEqual(
+            result[0],
+            "Quota (3m ago): claude [lead] 54% left, resets in 22h, 5h 100% | "
+            "agy-gemini 98% left, resets in 6d, 5h 98% | agy-3p 40% left | "
+            "codex exhausted, resets in 3h.",
+        )
+
+    def test_reset_time_units(self) -> None:
+        cases = (
+            (1, "<1h"),
+            (HOUR - 1, "<1h"),
+            (HOUR, "1h"),
+            (47 * HOUR, "47h"),
+            (48 * HOUR, "2d"),
+        )
+        for secs, expected in cases:
+            with self.subTest(secs=secs):
+                entry = self.plan(50.0, short_rem=None)
+                entry["weekly"]["resets_at"] = self.NOW + secs
+                line, _ = self.evaluate({"claude": entry}, "claude")
+                self.assertEqual(
+                    line, f"Quota (<1m ago): claude [lead] 50% left, resets in {expected}."
+                )
+
+    def test_past_reset(self) -> None:
+        line, cued = self.evaluate(
+            {"codex": make_plan(self.NOW, 50.0, -0.1)}, "codex"
+        )
+        self.assertEqual(line, "Quota (<1m ago): codex [lead] just reset.")
+        self.assertFalse(cued)
+
+    def test_cue_rule(self) -> None:
+        # Window left is 50%, so headroom is the remaining percentage minus 50.
+        cases = (
+            ("negative_lead", 40.0, 40.0, True),
+            ("other_far_ahead", 55.0, 55.0 + mod.OFFLOAD_DELTA_PT, True),
+            ("balanced", 55.0, 54.0 + mod.OFFLOAD_DELTA_PT, False),
+            ("lead_far_ahead", 90.0, 55.0, False),
+        )
+        for name, lead_rem, other_rem, expected in cases:
+            with self.subTest(case=name):
+                _, cued = self.evaluate(
+                    {"claude": self.plan(lead_rem), "codex": self.plan(other_rem)},
+                    "claude",
+                )
+                self.assertEqual(cued, expected)
+
+    def test_no_cue_without_another_available_plan(self) -> None:
+        others = (
+            ("missing", None),
+            ("exhausted", self.plan(0.0, available=False)),
+            ("unavailable", self.plan(90.0, available=False)),
+            ("short_exhausted", self.plan(90.0, short_rem=0.0)),
+            ("stale", self.plan(90.0, fetched_at=self.NOW - 4000)),
+        )
+        for name, other in others:
+            with self.subTest(case=name):
+                plans = {"claude": self.plan(10.0)}
+                if other is not None:
+                    plans["codex"] = other
+                _, cued = self.evaluate(plans, "claude")
+                self.assertFalse(cued)
+
+    def test_swapping_two_plans_mirrors_the_result_for_each_lead(self) -> None:
+        for lead, lead_key in mod.LEAD_TO_PLAN.items():
+            for other in mod.PLAN_ORDER:
+                if other == lead_key:
+                    continue
+                other_lead = next(
+                    (name for name, key in mod.LEAD_TO_PLAN.items() if key == other),
+                    other,
+                )
+                for lead_rem, other_rem in ((40.0, 70.0), (55.0, 75.0), (90.0, 55.0)):
+                    with self.subTest(lead=lead, other=other, rem=(lead_rem, other_rem)):
+                        _, cued = self.evaluate(
+                            {lead_key: self.plan(lead_rem), other: self.plan(other_rem)},
+                            lead,
+                        )
+                        _, mirrored = self.evaluate(
+                            {lead_key: self.plan(other_rem), other: self.plan(lead_rem)},
+                            other_lead,
+                        )
+                        self.assertEqual(cued, mirrored)
+                        self.assertEqual(cued, lead_rem < other_rem)
 
 
 class HookFlowTests(unittest.TestCase):
@@ -273,7 +351,7 @@ class HookFlowTests(unittest.TestCase):
             self.assertEqual(
                 verdict["hookSpecificOutput"]["hookEventName"], "UserPromptSubmit"
             )
-            self.assertIn("Plan headroom (1m ago):", verdict["hookSpecificOutput"]["additionalContext"])
+            self.assertIn("Quota (1m ago):", verdict["hookSpecificOutput"]["additionalContext"])
             spawn.assert_not_called()
 
             # Stale within max_stale: emits on new session + triggers refresh.
@@ -312,7 +390,7 @@ class HookFlowTests(unittest.TestCase):
                 now,
                 {
                     "claude": make_plan(now, 60.0, 0.5),
-                    "agy-gemini": make_plan(now, 65.0, 0.5),
+                    "codex": make_plan(now, 65.0, 0.5),
                 },
             ),
         )
@@ -334,7 +412,7 @@ class HookFlowTests(unittest.TestCase):
                     now + 60,
                     {
                         "claude": make_plan(now + 60, 58.0, 0.5),
-                        "agy-gemini": make_plan(now + 60, 82.0, 0.5),
+                        "codex": make_plan(now + 60, 82.0, 0.5),
                     },
                 ),
             )
@@ -355,7 +433,7 @@ class HookFlowTests(unittest.TestCase):
                     now + 1300,
                     {
                         "claude": make_plan(now + 1300, 55.0, 0.5),
-                        "agy-gemini": make_plan(now + 1300, 80.0, 0.5),
+                        "codex": make_plan(now + 1300, 80.0, 0.5),
                     },
                 ),
             )

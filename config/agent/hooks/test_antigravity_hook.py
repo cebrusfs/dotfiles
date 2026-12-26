@@ -266,7 +266,7 @@ class PreInvocation(AdapterTestCase):
             print(json.dumps({
                 "hookSpecificOutput": {
                     "hookEventName": "UserPromptSubmit",
-                    "additionalContext": "Plan headroom (1m ago): claude 7d 40%."
+                    "additionalContext": "Quota (1m ago): claude 40% left."
                 }
             }))
             """
@@ -286,7 +286,7 @@ class PreInvocation(AdapterTestCase):
                 "injectSteps": [
                     {
                         "systemMessage": {
-                            "systemMessage": "Plan headroom (1m ago): claude 7d 40%."
+                            "systemMessage": "Quota (1m ago): claude 40% left."
                         }
                     }
                 ]
